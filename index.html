@@ -3,7 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BRT di Taranto, la mappa con le foto</title>
+<title>BRT di Taranto, osservatorio di Postilva</title>
+<meta name="description" content="Dove sono le fermate del BRT di Taranto: la mappa con le foto e lo schema delle due linee, fermata per fermata. Rilievo indipendente di Postilva.">
+<link rel="canonical" href="https://brt.postilva.it/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Postilva">
+<meta property="og:locale" content="it_IT">
+<meta property="og:url" content="https://brt.postilva.it/">
+<meta property="og:title" content="Dove sono le fermate del BRT di Taranto?">
+<meta property="og:description" content="La mappa con le foto e lo schema delle due linee, fermata per fermata. Rilievo indipendente di Postilva: non è un sito del Comune né del gestore.">
+<meta property="og:image" content="https://brt.postilva.it/anteprima.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mappa e schema delle fermate del BRT di Taranto, osservatorio di Postilva">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="Mappa delle fermate del BRT di Taranto con le foto scattate sul posto da Postilva il 12 e 13 dicembre 2026. Ogni fermata è un segnaposto con la sua foto, che cresce ingrandendo la mappa; toccandola si aprono le foto, il nome (strada e traversa), le linee, il senso e lo stato. Linea Rossa e Linea Blu, punti da confermare dichiarati.">
 <link rel="stylesheet" href="lib/leaflet.min.css">
 <style>
@@ -223,6 +236,13 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 .leaflet-container{background:#0b0b0c}
 .fm.B{--c1:var(--blu-chiaro)} .fm.RB{--c2:var(--blu-chiaro)}
 .frec svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6))}
+/* condividi e scarica (Antonio, 14/12/2026) */
+.cond,.dl{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:14px;font:600 14.5px/1 var(--testo);cursor:pointer;text-decoration:none;white-space:nowrap}
+.cond{border:0;background:var(--rosso);color:#fff} .dl{border:1px solid var(--line);background:var(--surface-2);color:var(--ink)} .dl[hidden]{display:none}
+.cond.tonda{position:absolute;z-index:900;right:10px;top:100px;width:36px;min-height:36px;height:36px;padding:0;border-radius:12px;background:rgba(11,11,12,.92);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 4px 14px rgba(0,0,0,.35)}
+.sc-az{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 14px 6px}
+#avv{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:4000;background:var(--ink);color:#0b0b0c;font:600 14px/1.3 var(--testo);padding:11px 16px;border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.5);max-width:calc(100vw - 32px);text-align:center}
+@media (min-width:900px){.sc-az .dl[hidden]{display:inline-flex!important}}
 </style>
 </head>
 <body>
@@ -239,7 +259,9 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 </div>
 <div id="cornice">
 <div id="mappa" role="application" aria-label="Mappa delle fermate con le foto"></div>
+<button type="button" id="cond-M" class="cond tonda" aria-label="Condividi il sito"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
 </div>
+<div id="avv" role="status" aria-live="polite" hidden></div>
 <div id="scheda" hidden><div id="s-testa"><div class="maniglia"></div><div id="s-titolo"></div><button type="button" id="chiudi" aria-label="Chiudi la scheda">×</button></div>
 <div id="s-scorri"><div id="s-guida"></div><div id="s-corpo" class="corpo"></div></div></div>
 <div id="schema" hidden role="region" aria-label="Schema delle fermate">
@@ -252,6 +274,7 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 <li><svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#0b0b0c" stroke="#f4f4f5" stroke-width="3.4"/></svg>capolinea</li>
 <li><span class="lm">CANTIERE</span>com'era il giorno della foto</li>
 </ul>
+<div class="sc-az"><button type="button" id="cond-S" class="cond"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Condividi lo schema</button><a class="dl" data-v="A" href="schema/brt-taranto-fermate-andata.jpg" download>Scarica l'immagine<span class="so-solo"> · Andata</span></a><a class="dl" data-v="R" href="schema/brt-taranto-fermate-ritorno.jpg" download hidden>Scarica l'immagine<span class="so-solo"> · Ritorno</span></a></div>
 <div id="sc-corpo"><div class="sg" data-v="A"><h3>Andata →</h3><div class="sv"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 452 2152" width="452" height="2152" role="group" aria-label="Schema delle fermate del BRT di Taranto, andata, in ordine di percorso"><path d="M62.0,56.0 L62.0,1062.0" fill="none" stroke="#CC1417" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M62.0,1061.0 L62.0,1092.0 Q62.0,1102.0 72.0,1102.0 L246.0,1102.0 Q256.0,1102.0 256.0,1112.0 L256.0,1408.0" fill="none" stroke="#CC1417" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M44.0,530.0 L44.0,2114.0" fill="none" stroke="#8ea0e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M26.0,562.0 L26.0,600.0 Q26.0,610.0 35.0,614.5 L44.0,619.0" fill="none" stroke="#8ea0e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M44.0,1444.0 L44.0,1450.0 Q44.0,1456.0 50.0,1456.0 L246.0,1456.0 Q256.0,1456.0 256.0,1466.0 L256.0,1620.0" fill="none" stroke="#8ea0e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="82" y="36.0" class="z">PAOLO VI</text>
 <text x="82" y="478.0" class="z">TAMBURI</text>
@@ -554,7 +577,7 @@ function apri(id, vola) {
 function chiudi() { el('scheda').hidden = true; el('scheda').classList.remove('su-schema'); if (pop) { var p0 = pop; pop = null; map.closePopup(p0); } if (scelta && mk[scelta]) { if (mk[scelta].getElement()) mk[scelta].getElement().firstChild.classList.remove('scelta-f'); mk[scelta].setZIndexOffset(0); } scelta = null; segna(null); }
 // Schema delle fermate
 function gruppoS(v) { return document.querySelector('.sg[data-v="' + v + '"]'); }
-function versoS(v) { verso = v; ['A', 'R'].forEach(function (x) { el('sc-' + x).setAttribute('aria-pressed', x === v ? 'true' : 'false'); gruppoS(x).hidden = x !== v; }); if (scelta) segna(scelta, true); }
+function versoS(v) { verso = v; ['A', 'R'].forEach(function (x) { el('sc-' + x).setAttribute('aria-pressed', x === v ? 'true' : 'false'); gruppoS(x).hidden = x !== v; }); [].forEach.call(document.querySelectorAll('.sc-az .dl'), function (a) { a.hidden = a.getAttribute('data-v') !== v; }); if (scelta) segna(scelta, true); }
 function segna(id, fermo, senzaScorrere) {
   [].forEach.call(document.querySelectorAll('.fs.sel'), function (g) { g.classList.remove('sel'); }); if (!id) return;
   var q = '.fs[data-id="' + id + '"]';
@@ -666,6 +689,18 @@ el('sc-A').addEventListener('click', function () { versoS('A'); }); el('sc-R').a
 el('l-x').addEventListener('click', function () { el('luce').hidden = true; }); el('l-p').addEventListener('click', function () { luce(gi - 1); }); el('l-n').addEventListener('click', function () { luce(gi + 1); });
 el('luce').addEventListener('click', function (e) { if (e.target === el('luce')) el('luce').hidden = true; });
 document.addEventListener('keydown', function (e) { if (el('luce').hidden) { if (e.key === 'Escape' && scelta) chiudi(); return; } if (e.key === 'Escape') el('luce').hidden = true; if (e.key === 'ArrowLeft') luce(gi - 1); if (e.key === 'ArrowRight') luce(gi + 1); });
+
+/* condividi: menù del telefono se c'è, altrimenti copia il link */
+var SITO = 'https://brt.postilva.it/', avvT;
+function avviso(t) { var a = el('avv'); a.textContent = t; a.hidden = false; clearTimeout(avvT); avvT = setTimeout(function () { a.hidden = true; }, 2600); }
+function condividi(pag) {
+  var d = pag === 'S' ? { title: 'Le fermate del BRT di Taranto, lo schema', text: 'Lo schema delle fermate del BRT di Taranto, andata e ritorno. Rilievo indipendente di Postilva.', url: SITO + '#schema' }
+                      : { title: 'Dove sono le fermate del BRT di Taranto?', text: 'La mappa con le foto delle fermate del BRT di Taranto, una per una. Rilievo indipendente di Postilva.', url: SITO };
+  if (navigator.share) { navigator.share(d).catch(function () {}); return; }
+  var fatto = function () { avviso('Link copiato: ' + d.url.replace('https://', '')); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(d.url).then(fatto, function () { avviso(d.url); }); else avviso(d.url);
+}
+el('cond-M').addEventListener('click', function () { condividi('M'); }); el('cond-S').addEventListener('click', function () { condividi('S'); });
 </script>
 </body>
 </html>
