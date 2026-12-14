@@ -240,9 +240,18 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 .cond,.dl{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:14px;font:600 14.5px/1 var(--testo);cursor:pointer;text-decoration:none;white-space:nowrap}
 .cond{border:0;background:var(--rosso);color:#fff} .dl{border:1px solid var(--line);background:var(--surface-2);color:var(--ink)} .dl[hidden]{display:none}
 .cond.tonda{position:absolute;z-index:900;right:10px;top:100px;width:36px;min-height:36px;height:36px;padding:0;border-radius:12px;background:rgba(11,11,12,.92);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 4px 14px rgba(0,0,0,.35)}
-.sc-az{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px 14px 6px}
 #avv{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:4000;background:var(--ink);color:#0b0b0c;font:600 14px/1.3 var(--testo);padding:11px 16px;border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.5);max-width:calc(100vw - 32px);text-align:center}
-@media (min-width:900px){.sc-az .dl[hidden]{display:inline-flex!important}}
+.cond.fab{position:fixed;z-index:5;right:16px;bottom:18px;min-height:52px;padding:0 20px;border-radius:999px;font-size:15px;box-shadow:0 10px 28px rgba(0,0,0,.6)}
+#fog-velo{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.55)}
+#fog{position:fixed;z-index:7;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:10px 14px calc(20px + env(safe-area-inset-bottom,0px))}
+#fog .man{display:block;width:40px;height:4px;border-radius:2px;background:#3f3f46;margin:0 auto 12px}
+#fog h4{margin:0 44px 10px 0;font:400 22px/1.1 var(--titoli);letter-spacing:.01em;color:var(--ink)}
+#fog-x{position:absolute;right:10px;top:14px;width:36px;height:36px;border:0;border-radius:50%;background:var(--pill);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+#fog .voce{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;color:var(--ink);padding:12px 14px;margin-top:8px;font:600 15px/1.25 var(--testo);cursor:pointer}
+#fog .voce.ferma{cursor:default} #fog .voce small{display:block;font-weight:400;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+#fog .voce .q{width:38px;height:38px;border-radius:50%;background:var(--pill);display:flex;align-items:center;justify-content:center;flex:none} #fog .voce.prima .q{background:var(--rosso);color:#fff}
+#fog .voce>span:nth-child(2){flex:1;min-width:0} #fog .due{display:flex;gap:6px;flex:none} #fog .due .dl{min-height:38px;padding:0 12px;border-radius:999px;font-size:13.5px;background:var(--surface);}
+@media (min-width:900px){#fog{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:440px;border:1px solid var(--line);border-radius:18px;padding:18px 18px 20px} #fog .man{display:none} #fog-x{top:12px} .cond.fab{right:24px;bottom:24px}}
 </style>
 </head>
 <body>
@@ -274,7 +283,6 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 <li><svg width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="#0b0b0c" stroke="#f4f4f5" stroke-width="3.4"/></svg>capolinea</li>
 <li><span class="lm">CANTIERE</span>com'era il giorno della foto</li>
 </ul>
-<div class="sc-az"><button type="button" id="cond-S" class="cond"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Condividi lo schema</button><a class="dl" data-v="A" href="schema/brt-taranto-fermate-andata.jpg" download>Scarica l'immagine<span class="so-solo"> · Andata</span></a><a class="dl" data-v="R" href="schema/brt-taranto-fermate-ritorno.jpg" download hidden>Scarica l'immagine<span class="so-solo"> · Ritorno</span></a></div>
 <div id="sc-corpo"><div class="sg" data-v="A"><h3>Andata →</h3><div class="sv"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 452 2152" width="452" height="2152" role="group" aria-label="Schema delle fermate del BRT di Taranto, andata, in ordine di percorso"><path d="M62.0,56.0 L62.0,1062.0" fill="none" stroke="#CC1417" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M62.0,1061.0 L62.0,1092.0 Q62.0,1102.0 72.0,1102.0 L246.0,1102.0 Q256.0,1102.0 256.0,1112.0 L256.0,1408.0" fill="none" stroke="#CC1417" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M44.0,530.0 L44.0,2114.0" fill="none" stroke="#8ea0e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M26.0,562.0 L26.0,600.0 Q26.0,610.0 35.0,614.5 L44.0,619.0" fill="none" stroke="#8ea0e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M44.0,1444.0 L44.0,1450.0 Q44.0,1456.0 50.0,1456.0 L246.0,1456.0 Q256.0,1456.0 256.0,1466.0 L256.0,1620.0" fill="none" stroke="#8ea0e6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="82" y="36.0" class="z">PAOLO VI</text>
 <text x="82" y="478.0" class="z">TAMBURI</text>
@@ -436,6 +444,12 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 <g class="fs" data-id="93" tabindex="0" role="button" aria-label="Via Lama, ang. via Carlo Magno"><rect x="0" y="48.0" width="250" height="32" fill="#fff" fill-opacity="0"/><circle class="p" cx="44" cy="64.0" r="8" fill="#0b0b0c" stroke="#8ea0e6" stroke-width="3.4"/><text x="82" y="63.0" class="n"><tspan class="capo">TALSANO</tspan><tspan dx="6">Via Lama</tspan></text><text x="82" y="76.0" class="t">ang. via Carlo Magno</text></g>
 <text x="248" y="1067.0" class="b" fill="#CC1417">LINEA ROSSA DA CIMINO</text>
 <text x="248" y="655.0" class="b" fill="#8ea0e6">LINEA BLU, RAMO DELLA SALINELLA</text></svg></div></div></div>
+<button type="button" id="cond-S" class="cond fab" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Condividi</button>
+<div id="fog-velo" hidden></div>
+<div id="fog" role="dialog" aria-modal="true" aria-labelledby="fog-t" hidden><i class="man"></i><button type="button" id="fog-x" aria-label="Chiudi">×</button><h4 id="fog-t">Condividi lo schema</h4>
+<button type="button" class="voce prima" id="fog-img" hidden><span class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span><span>Invia l'immagine<small id="fog-img-s">Andata, firmata Postilva</small></span></button>
+<button type="button" class="voce" id="fog-link"><span class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><span><span id="fog-link-t">Invia il link</span><small>brt.postilva.it/#schema</small></span></button>
+<div class="voce ferma"><span class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></span><span>Scarica le immagini<small>per stampa, post e gruppi</small></span><span class="due"><a class="dl" href="schema/brt-taranto-fermate-andata.jpg" download>Andata</a><a class="dl" href="schema/brt-taranto-fermate-ritorno.jpg" download>Ritorno</a></span></div></div>
 </div>
 <main id="punti" class="pag" hidden><div class="dentro">
 <p class="occhiello">Punti aperti · aggiornati al 14 dicembre 2026</p>
@@ -577,7 +591,7 @@ function apri(id, vola) {
 function chiudi() { el('scheda').hidden = true; el('scheda').classList.remove('su-schema'); if (pop) { var p0 = pop; pop = null; map.closePopup(p0); } if (scelta && mk[scelta]) { if (mk[scelta].getElement()) mk[scelta].getElement().firstChild.classList.remove('scelta-f'); mk[scelta].setZIndexOffset(0); } scelta = null; segna(null); }
 // Schema delle fermate
 function gruppoS(v) { return document.querySelector('.sg[data-v="' + v + '"]'); }
-function versoS(v) { verso = v; ['A', 'R'].forEach(function (x) { el('sc-' + x).setAttribute('aria-pressed', x === v ? 'true' : 'false'); gruppoS(x).hidden = x !== v; }); [].forEach.call(document.querySelectorAll('.sc-az .dl'), function (a) { a.hidden = a.getAttribute('data-v') !== v; }); if (scelta) segna(scelta, true); }
+function versoS(v) { verso = v; ['A', 'R'].forEach(function (x) { el('sc-' + x).setAttribute('aria-pressed', x === v ? 'true' : 'false'); gruppoS(x).hidden = x !== v; }); if (scelta) segna(scelta, true); }
 function segna(id, fermo, senzaScorrere) {
   [].forEach.call(document.querySelectorAll('.fs.sel'), function (g) { g.classList.remove('sel'); }); if (!id) return;
   var q = '.fs[data-id="' + id + '"]';
@@ -700,7 +714,30 @@ function condividi(pag) {
   var fatto = function () { avviso('Link copiato: ' + d.url.replace('https://', '')); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(d.url).then(fatto, function () { avviso(d.url); }); else avviso(d.url);
 }
-el('cond-M').addEventListener('click', function () { condividi('M'); }); el('cond-S').addEventListener('click', function () { condividi('S'); });
+el('cond-M').addEventListener('click', function () { condividi('M'); }); 
+
+/* foglio «Condividi lo schema»: invia l'immagine (se il telefono lo permette), invia o copia il link, scarica */
+var IMG = { A: ['schema/brt-taranto-fermate-andata.jpg', 'brt-taranto-fermate-andata.jpg', 'Andata'], R: ['schema/brt-taranto-fermate-ritorno.jpg', 'brt-taranto-fermate-ritorno.jpg', 'Ritorno'] }, pronte = {}, fogPrima;
+function puoFile() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; } }
+function prepara(v) { if (pronte[v]) return; pronte[v] = fetch(IMG[v][0]).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return new File([b], IMG[v][1], { type: 'image/jpeg' }); }); pronte[v].catch(function () { pronte[v] = null; }); }
+function foglio(on) {
+  el('fog').hidden = el('fog-velo').hidden = !on;
+  if (!on) { if (fogPrima) fogPrima.focus(); return; }
+  fogPrima = document.activeElement;
+  var f = puoFile(); el('fog-img').hidden = !f; if (f) { el('fog-img-s').textContent = IMG[verso][2] + ', firmata Postilva: va dritta su WhatsApp'; prepara(verso); }
+  el('fog-link-t').textContent = navigator.share ? 'Invia il link' : 'Copia il link';
+  (f ? el('fog-img') : el('fog-link')).focus();
+}
+el('cond-S').addEventListener('click', function () { foglio(true); });
+el('fog-x').addEventListener('click', function () { foglio(false); }); el('fog-velo').addEventListener('click', function () { foglio(false); });
+el('fog-link').addEventListener('click', function () { foglio(false); condividi('S'); });
+el('fog-img').addEventListener('click', function () {
+  var v = verso; prepara(v); if (!pronte[v]) { avviso('Immagine non disponibile: prova «Scarica»'); return; }
+  pronte[v].then(function (file) { foglio(false); return navigator.share({ files: [file], title: 'Le fermate del BRT di Taranto, ' + IMG[v][2].toLowerCase(), text: 'Lo schema delle fermate del BRT di Taranto. Rilievo indipendente di Postilva: ' + SITO }); })
+           .catch(function (e) { if (!e || e.name !== 'AbortError') avviso('Non riesco a inviarla da qui: prova «Scarica»'); });
+});
+[].forEach.call(document.querySelectorAll('#fog .dl'), function (a) { a.addEventListener('click', function () { setTimeout(function () { foglio(false); }, 150); }); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el('fog').hidden) foglio(false); });
 </script>
 </body>
 </html>
