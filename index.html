@@ -276,6 +276,14 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
  .pagine button{height:46px;font-size:17px;text-align:left;padding:0 12px;border-radius:10px}
  .pagine .giro{display:block;justify-self:auto;padding:10px 12px 0;font-size:10px}
 }
+/* invito allo schema e Condividi velato (Antonio, 15/12/2026) */
+#invito{position:absolute;z-index:900;left:10px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;max-width:calc(100% - 20px);padding:8px 14px 8px 10px;border:0;border-radius:14px;background:rgba(11,11,12,.94);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.5);text-align:left;cursor:pointer;font-family:var(--testo);transition:opacity .2s,transform .2s}
+#invito:hover{box-shadow:0 0 0 1px var(--ink-2),0 8px 24px rgba(0,0,0,.5)}
+#invito svg{flex:none} #invito b{display:block;font:400 19px/1.05 var(--titoli);letter-spacing:.01em} #invito small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+#invito .fr{font-size:20px;color:var(--rosso-vivo);margin-left:4px}
+#invito.via{opacity:0;transform:translateY(10px);pointer-events:none}
+.cond.fab{transition:opacity .25s} .cond.fab.velato{opacity:.25}
+@media (max-width:899px){#invito small{display:none} #invito{padding:8px 12px 8px 8px}}
 </style>
 </head>
 <body>
@@ -289,6 +297,7 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 </div>
 <div id="cornice">
 <div id="mappa" role="application" aria-label="Mappa delle fermate con le foto"></div>
+<button type="button" id="invito" aria-label="Apri lo schema delle fermate"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M8 3v20" stroke="#CC1417" stroke-width="3"/><path d="M18 3v20" stroke="#8ea0e6" stroke-width="3"/><g fill="#0b0b0c" stroke-width="2"><circle cx="8" cy="6" r="2.6" stroke="#CC1417"/><circle cx="8" cy="13" r="2.6" stroke="#CC1417"/><circle cx="8" cy="20" r="2.6" stroke="#CC1417"/><circle cx="18" cy="6" r="2.6" stroke="#8ea0e6"/><circle cx="18" cy="13" r="2.6" stroke="#8ea0e6"/><circle cx="18" cy="20" r="2.6" stroke="#8ea0e6"/></g></svg><span><b>Le fermate in fila</b><small>Guarda lo schema delle due linee</small></span><span class="fr" aria-hidden="true">→</span></button>
 <button type="button" id="cond-M" class="cond tonda" aria-label="Condividi il sito"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
 </div>
 <div id="avv" role="status" aria-live="polite" hidden></div>
@@ -704,6 +713,10 @@ document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('.guidaf button'); if (b) { e.stopPropagation(); luce(+b.getAttribute('data-n')); } });
 Object.keys(PAG).forEach(function (x) { el('p-' + x).addEventListener('click', function () { pagina(x); menu(false); }); });
 function menu(on) { el('barra').classList.toggle('aperto', on); el('b-menu').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+// invito allo schema sulla mappa; Condividi dello schema più trasparente mentre si scorre (Antonio, 15/12/2026)
+el('invito').addEventListener('click', function () { pagina('S'); });
+new MutationObserver(function () { el('invito').classList.toggle('via', !el('scheda').hidden); }).observe(el('scheda'), { attributes: true, attributeFilter: ['hidden'] });
+(function () { var t; el('schema').addEventListener('scroll', function () { el('cond-S').classList.add('velato'); clearTimeout(t); t = setTimeout(function () { el('cond-S').classList.remove('velato'); }, 700); }, { passive: true }); })();
 el('b-menu').addEventListener('click', function (e) { e.stopPropagation(); menu(!el('barra').classList.contains('aperto')); });
 document.addEventListener('click', function (e) { if (el('barra').classList.contains('aperto') && !el('barra').contains(e.target)) menu(false); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu(false); });
