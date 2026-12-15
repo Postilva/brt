@@ -288,7 +288,12 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 #invito b{font:600 13px/1 var(--testo);letter-spacing:0;white-space:nowrap}
 #torna{position:fixed;z-index:2700;left:12px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 14.5px/1 var(--testo);box-shadow:0 0 0 1px var(--line),0 10px 28px rgba(0,0,0,.6);cursor:pointer}
 #torna[hidden]{display:none} .cond.fab{min-height:44px;height:44px;padding:0 16px;font-size:14.5px;bottom:calc(18px + env(safe-area-inset-bottom,0px))} #torna span{font-size:17px}
-@media (min-width:900px){#torna{left:24px;bottom:24px} .cond.fab{bottom:24px}}
+#invito{min-height:44px;height:44px;padding:0 14px 0 12px;gap:9px;bottom:calc(18px + env(safe-area-inset-bottom,0px));transition:opacity .25s,transform .2s}
+#invito b{font:600 14.5px/1 var(--testo)} #invito .fr{font-size:18px;line-height:1;color:var(--rosso-vivo);margin-left:2px;animation:spinta 1.6s ease-in-out infinite}
+@keyframes spinta{0%,60%,100%{transform:translateX(0)}30%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){#invito .fr{animation:none}}
+#invito.velato{opacity:.3}
+@media (min-width:900px){#torna{left:24px;bottom:24px} .cond.fab{bottom:24px} #invito{right:24px;bottom:24px}}
 #schema::after{content:"";display:block;height:84px} #torna{transition:opacity .25s} #torna.velato{opacity:.25}
 </style>
 </head>
@@ -304,7 +309,7 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 </div>
 <div id="cornice">
 <div id="mappa" role="application" aria-label="Mappa delle fermate con le foto"></div>
-<button type="button" id="invito" aria-label="Apri lo schema delle fermate"><svg width="20" height="20" viewBox="0 0 26 26" aria-hidden="true"><path d="M8 3v20" stroke="#CC1417" stroke-width="3"/><path d="M18 3v20" stroke="#8ea0e6" stroke-width="3"/><g fill="#0b0b0c" stroke-width="2"><circle cx="8" cy="6" r="2.6" stroke="#CC1417"/><circle cx="8" cy="13" r="2.6" stroke="#CC1417"/><circle cx="8" cy="20" r="2.6" stroke="#CC1417"/><circle cx="18" cy="6" r="2.6" stroke="#8ea0e6"/><circle cx="18" cy="13" r="2.6" stroke="#8ea0e6"/><circle cx="18" cy="20" r="2.6" stroke="#8ea0e6"/></g></svg><b>Tutte le fermate</b></button>
+<button type="button" id="invito" aria-label="Apri lo schema delle fermate"><svg width="20" height="20" viewBox="0 0 26 26" aria-hidden="true"><path d="M8 3v20" stroke="#CC1417" stroke-width="3"/><path d="M18 3v20" stroke="#8ea0e6" stroke-width="3"/><g fill="#0b0b0c" stroke-width="2"><circle cx="8" cy="6" r="2.6" stroke="#CC1417"/><circle cx="8" cy="13" r="2.6" stroke="#CC1417"/><circle cx="8" cy="20" r="2.6" stroke="#CC1417"/><circle cx="18" cy="6" r="2.6" stroke="#8ea0e6"/><circle cx="18" cy="13" r="2.6" stroke="#8ea0e6"/><circle cx="18" cy="20" r="2.6" stroke="#8ea0e6"/></g></svg><b>Tutte le fermate</b><span class="fr" aria-hidden="true">→</span></button>
 <button type="button" id="cond-M" class="cond tonda" aria-label="Condividi il sito"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
 </div>
 <div id="avv" role="status" aria-live="polite" hidden></div>
@@ -705,6 +710,7 @@ if (window.L) {
   });
   tutti = L.latLngBounds(Object.keys(D.f).map(function (id) { return D.f[id].p; }));
   map.fitBounds(tutti, { padding: [13, 13], animate: false }); var z0_ = zmin(); map.setMaxBounds(limiti(z0_)); map.setMinZoom(z0_); map.setView(centro(z0_), z0_, { animate: false });
+  var tInv; map.on('zoomstart movestart', function () { clearTimeout(tInv); el('invito').classList.add('velato'); }); map.on('zoomend moveend', function () { clearTimeout(tInv); tInv = setTimeout(function () { el('invito').classList.remove('velato'); }, 700); }); // «Tutte le fermate» trasparente mentre si muove la mappa
   map.on('zoom zoomend', misura); map.on('zoomend', agg); map.on('click', chiudi); map.on('popupclose', function (e) { if (e.popup === pop) { pop = null; chiudi(); } }); misura(); agg();
   var ap = Object.keys(D.f).filter(function (id) { return D.f[id].a; });
   el('aperti').innerHTML = ap.map(function (id) { var f = D.f[id]; return '<li><a href="#cornice" data-id="' + id + '">' + esc(f.s) + ', ' + esc(f.t) + '</a><br>' + esc(f.a) + '</li>'; }).join('');
@@ -723,6 +729,7 @@ function menu(on) { el('barra').classList.toggle('aperto', on); el('b-menu').set
 // invito allo schema sulla mappa; Condividi dello schema più trasparente mentre si scorre (Antonio, 15/12/2026)
 el('invito').addEventListener('click', function () { pagina('S'); });
 el('torna').addEventListener('click', function () { pagina('M'); });
+
 new MutationObserver(function () { el('invito').classList.toggle('via', !el('scheda').hidden); }).observe(el('scheda'), { attributes: true, attributeFilter: ['hidden'] });
 (function () { var t; el('schema').addEventListener('scroll', function () { el('cond-S').classList.add('velato'); el('torna').classList.add('velato'); clearTimeout(t); t = setTimeout(function () { el('cond-S').classList.remove('velato'); el('torna').classList.remove('velato'); }, 700); }, { passive: true }); })();
 el('b-menu').addEventListener('click', function (e) { e.stopPropagation(); menu(!el('barra').classList.contains('aperto')); });
