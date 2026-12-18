@@ -639,7 +639,7 @@ function apri(id, vola) {
   }
   aprendo = false; segna(id, suS, suS);
 }
-function chiudi() { if (base && scelta) map.setMaxBounds(base); el('scheda').hidden = true; el('scheda').classList.remove('su-schema'); if (pop) { var p0 = pop; pop = null; map.closePopup(p0); } if (scelta && mk[scelta]) { if (mk[scelta].getElement()) mk[scelta].getElement().firstChild.classList.remove('scelta-f'); mk[scelta].setZIndexOffset(0); } scelta = null; segna(null); }
+function chiudi() { el('scheda').hidden = true; el('scheda').classList.remove('su-schema'); if (pop) { var p0 = pop; pop = null; map.closePopup(p0); } if (scelta && mk[scelta]) { if (mk[scelta].getElement()) mk[scelta].getElement().firstChild.classList.remove('scelta-f'); mk[scelta].setZIndexOffset(0); } scelta = null; segna(null); allarga(); }
 // Schema delle fermate
 function gruppoS(v) { return document.querySelector('.sg[data-v="' + v + '"]'); }
 function versoS(v) { verso = v; ['A', 'R'].forEach(function (x) { el('sc-' + x).setAttribute('aria-pressed', x === v ? 'true' : 'false'); gruppoS(x).hidden = x !== v; }); if (scelta) segna(scelta, true); }
@@ -668,10 +668,18 @@ function schema(on) {
 function sopra() { return largo.matches ? 0 : 52; } // da telefono i due selettori coprono la fascia alta della mappa: le linee stanno sotto
 function zmin() { map.options.minZoom = 0; return Math.max(map.getBoundsZoom(tutti, false, L.point(26, 26 + sopra())), map.getBoundsZoom(L.latLngBounds(D.sfondi[0].b), true)); }
 function centro(z) { return map.unproject(map.project(tutti.getCenter(), z).subtract([0, sopra() / 2]), z); }
-function limiti(z) { var b = tutti.pad(.06); return L.latLngBounds(b.getSouthWest(), map.unproject(map.project(b.getNorthEast(), z).subtract([0, sopra()]), z)); }
-function allarga() { // con una scheda aperta i limiti si allargano: una fermata al bordo si può portare in vista e il fumetto (o il foglio) non esce dallo schermo
-  if (!base) return; var z = map.getZoom(), h = map.getSize().y, ne = map.project(base.getNorthEast(), z), sw = map.project(base.getSouthWest(), z), lato = largo.matches ? 260 : 40;
-  map.setMaxBounds(L.latLngBounds(map.unproject(sw.add([-lato, largo.matches ? 40 : h]), z), map.unproject(ne.add([lato, largo.matches ? -h : -40]), z)));
+function limiti(z) { // tutto ciò che si vede da lontano resta raggiungibile anche zoomando (prima il limite era solo l'area delle fermate)
+  var c = map.project(centro(z), z), m = map.getSize().divideBy(2), b = tutti.pad(.06);
+  return L.latLngBounds(map.unproject(c.subtract(m), z), map.unproject(c.add(m), z)).extend(b.getSouthWest()).extend(map.unproject(map.project(b.getNorthEast(), z).subtract([0, sopra()]), z)); }
+function allarga() { // zoomando i limiti si allargano (fino a mezzo schermo oltre il riquadro di partenza): qualsiasi punto si può portare al centro;
+  // con una scheda aperta si allargano ancora: una fermata al bordo si può portare in vista e il fumetto (o il foglio) non esce dallo schermo
+  if (!base) return; var z = map.getZoom(), s = map.getSize(), h = s.y, k = Math.min(1, Math.max(0, z - map.getMinZoom())), ne = map.project(base.getNorthEast(), z), sw = map.project(base.getSouthWest(), z);
+  var lx = s.x / 2 * k, ly = h / 2 * k, lato = scelta ? (largo.matches ? 260 : 40) : 0, giu = scelta ? (largo.matches ? 40 : h) : 0, su = scelta ? (largo.matches ? h : 40) : 0;
+  lx = Math.max(lx, lato);
+  var o = map.unproject(sw.add([-lx, Math.max(ly, giu)]), z), e = map.unproject(ne.add([lx, -Math.max(ly, su)]), z);
+  if (!scelta && D.sfondi[1]) { var n = D.sfondi[1].b; o = L.latLng(Math.max(o.lat, Math.min(n[0][0], base.getSouth())), Math.max(o.lng, Math.min(n[0][1], base.getWest())));
+    e = L.latLng(Math.min(e.lat, Math.max(n[1][0], base.getNorth())), Math.min(e.lng, Math.max(n[1][1], base.getEast()))); } // senza scheda aperta non si esce dallo sfondo nitido
+  map.setMaxBounds(L.latLngBounds(o, e));
 }
 function inVista(p, vola) { // telefono: la fermata scelta va nella parte di mappa che il foglio dal basso lascia scoperta
   var r = el('mappa').getBoundingClientRect(), y = r.top + map.latLngToContainerPoint(p).y, su = r.top + sopra() + 24, giu = Math.min(r.bottom, window.innerHeight) - el('scheda').offsetHeight - 30;
@@ -679,7 +687,7 @@ function inVista(p, vola) { // telefono: la fermata scelta va nella parte di map
 }
 function adatta() { // lo zoom indietro si ferma alla vista che contiene tutte le fermate (e non esce mai dallo sfondo)
   var era = map.getMinZoom(), alMin = map.getZoom() <= era + .001; map.invalidateSize({ animate: false }); var z = zmin(); map.setMinZoom(z);
-  base = limiti(z); if (scelta) allarga(); else map.setMaxBounds(base); if (alMin || map.getZoom() < z) map.setView(centro(z), z, { animate: false });
+  base = limiti(z); allarga(); if (alMin || map.getZoom() < z) map.setView(centro(z), z, { animate: false });
   if (aprendo) return; if (scelta && largo.matches !== !!pop) apri(scelta, false); else if (scelta && !pop) posa();
 }
 function luce(k) { var n = gal.v.length; if (!n) return; gi = (k + n) % n; var d = el('l-i');
@@ -728,7 +736,7 @@ if (window.L) {
   tutti = L.latLngBounds(Object.keys(D.f).map(function (id) { return D.f[id].p; }));
   map.fitBounds(tutti, { padding: [13, 13], animate: false }); var z0_ = zmin(); base = limiti(z0_); map.setMaxBounds(base); map.setMinZoom(z0_); map.setView(centro(z0_), z0_, { animate: false });
   var tInv; map.on('zoomstart movestart', function () { clearTimeout(tInv); el('invito').classList.add('velato'); }); map.on('zoomend moveend', function () { clearTimeout(tInv); tInv = setTimeout(function () { el('invito').classList.remove('velato'); }, 700); }); // «Tutte le fermate» trasparente mentre si muove la mappa
-  map.on('zoom zoomend', misura); map.on('zoomend', agg); map.on('zoomend', function () { if (scelta && !aprendo) allarga(); }); map.on('click', chiudi); map.on('popupclose', function (e) { if (e.popup === pop) { pop = null; chiudi(); } }); misura(); agg();
+  map.on('zoom zoomend', misura); map.on('zoomend', agg); map.on('zoomend', function () { if (!aprendo) allarga(); }); map.on('click', chiudi); map.on('popupclose', function (e) { if (e.popup === pop) { pop = null; chiudi(); } }); misura(); agg();
   var ap = Object.keys(D.f).filter(function (id) { return D.f[id].a; });
   el('aperti').innerHTML = ap.map(function (id) { var f = D.f[id]; return '<li><a href="#cornice" data-id="' + id + '">' + esc(f.s) + ', ' + esc(f.t) + '</a><br>' + esc(f.a) + '</li>'; }).join('');
   el('aperti').addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); var id = a.getAttribute('data-id'); apri(id, true); });
