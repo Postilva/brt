@@ -307,6 +307,7 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 .scelta button,.scelta button#b-R,.scelta button#b-B{width:auto;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:600 13px/1 var(--testo)}
 .scelta button.q::after{display:none} .scelta button.q::before{content:"";flex:none;width:10px;height:10px;border-radius:2px;background:var(--c);opacity:.3}
 .scelta button.q[aria-pressed=true]::before{opacity:1} .scelta button.q[aria-pressed=true]{color:var(--ink)}
+@media (max-width:350px){.scelta{gap:3px} .scelta button,.scelta button#b-R,.scelta button#b-B{padding:0 6px;gap:5px;font-size:12.5px} .scelta .sep{margin:0}} /* telefoni da 320 px: i pulsanti non vanno sotto lo zoom */
 </style>
 </head>
 <body>
