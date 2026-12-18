@@ -764,7 +764,17 @@ function aggiorna() {
 function filtra(k) { filtro = k; aggiorna(); }
 if (window.L) {
   var b = D.sfondi[0].b, z16 = [];
-  map = L.map('mappa', { minZoom: 11, maxZoom: 17.5, zoomSnap: 0, zoomDelta: 1, wheelPxPerZoomLevel: 45, maxBoundsViscosity: 1, bounceAtZoomLimits: false, attributionControl: false, zoomControl: false });
+  // Da computer la mappa è ruotata (Antonio, 18/12/2026): la rete va da nord a sud, lo schermo è largo; girata di RUOTA_GRADI in senso
+  // antiorario, Paolo VI sta a sinistra e Lama a destra e la mappa riempie lo schermo. Si ruota la proiezione (Leaflet non ruota da solo):
+  // linee e fermate restano dritte, gli sfondi (immagini già pronte) vengono girati con una trasformazione CSS, quindi le scritte dello sfondo sono inclinate.
+  var RUOTA = largo.matches, RUOTA_GRADI = +(location.search.match(/gradi=(-?\d+)/) || [0, 80])[1], CRS = L.CRS.EPSG3857;
+  if (RUOTA) {
+    var SM = L.Projection.SphericalMercator, cr = Math.cos(RUOTA_GRADI * Math.PI / 180), sr = Math.sin(RUOTA_GRADI * Math.PI / 180), C0 = SM.project(L.latLng(40.46, 17.25));
+    CRS = L.extend({}, L.CRS.EPSG3857, { projection: { bounds: SM.bounds,
+      project: function (ll) { var p = SM.project(ll), dx = p.x - C0.x, dy = p.y - C0.y; return L.point(C0.x + dx * cr - dy * sr, C0.y + dx * sr + dy * cr); },
+      unproject: function (p) { var dx = p.x - C0.x, dy = p.y - C0.y; return SM.unproject(L.point(C0.x + dx * cr + dy * sr, C0.y - dx * sr + dy * cr)); } } });
+  }
+  map = L.map('mappa', { crs: CRS, minZoom: 11, maxZoom: 17.5, zoomSnap: 0, zoomDelta: 1, wheelPxPerZoomLevel: 45, maxBoundsViscosity: 1, bounceAtZoomLimits: false, attributionControl: false, zoomControl: false });
   L.control.zoom({ position: 'topright' }).addTo(map);
   // + e −: un livello a tocco; i tocchi dati mentre lo zoom è ancora in corso non si perdono più (prima ne andava perso uno su due)
   var meta = null, ritenta = false;
@@ -774,10 +784,19 @@ if (window.L) {
   map.on('zoomend', function () { if (meta === null) return; if (Math.abs(map.getZoom() - meta) > .01 && !ritenta) { ritenta = true; map.setZoom(meta); } else { meta = null; ritenta = false; } });
   // sfondi caricati solo quando servono (prima si scaricavano tutti all'apertura, quasi 3 MB): z13 subito; z14 e z15 zoomando;
   // z12 solo se la vista esce dal riquadro di z13; i riquadri z16 da vicino, come prima. Stanno in un piano sotto linee e fermate
+  // sfondo girato: l'immagine (1000 x 1000 px di partenza) è portata sui tre angoli proiettati con una matrice CSS
+  var Girata = L.ImageOverlay.extend({
+    _metti: function (nw, ne, sw) { var i = this._image; i.style.width = i.style.height = '1000px'; i.style.transformOrigin = '0 0';
+      i.style.transform = 'matrix(' + [(ne.x - nw.x) / 1000, (ne.y - nw.y) / 1000, (sw.x - nw.x) / 1000, (sw.y - nw.y) / 1000, nw.x, nw.y].map(function (v) { return v.toFixed(5); }).join(',') + ')'; },
+    _reset: function () { var m = this._map, b = this._bounds; this._metti(m.latLngToLayerPoint(b.getNorthWest()), m.latLngToLayerPoint(b.getNorthEast()), m.latLngToLayerPoint(b.getSouthWest())); },
+    _animateZoom: function (e) { var m = this._map, b = this._bounds, f = function (p) { return m._latLngToNewLayerPoint(p, e.zoom, e.center); }; this._metti(f(b.getNorthWest()), f(b.getNorthEast()), f(b.getSouthWest())); }
+  });
+  function vista() { var pb = map.getPixelBounds(), z = map.getZoom(); if (!RUOTA) return map.getBounds();
+    return L.latLngBounds([pb.min, pb.max, L.point(pb.min.x, pb.max.y), L.point(pb.max.x, pb.min.y)].map(function (p) { return map.unproject(p, z); })); }
   map.createPane('sfondo').style.zIndex = 250; var SF = [], z13 = null;
   D.sfondi.forEach(function (s) { var lv = +(s.f.match(/z(\d+)/) || [0, 13])[1]; if (lv === 13) z13 = L.latLngBounds(s.b);
-    SF.push({ o: L.imageOverlay(s.f, s.b, { interactive: false, pane: 'sfondo' }), lv: lv, b: L.latLngBounds(s.b) }); });
-  function agg() { var z = map.getZoom(), v = map.getBounds(), nuovo = false;
+    SF.push({ o: (RUOTA ? new Girata(s.f, s.b, { interactive: false, pane: 'sfondo' }) : L.imageOverlay(s.f, s.b, { interactive: false, pane: 'sfondo' })), lv: lv, b: L.latLngBounds(s.b) }); });
+  function agg() { var z = map.getZoom(), v = vista(), nuovo = false;
     SF.forEach(function (x) { var su = x.lv === 13 || (x.lv === 12 && !(z13 && z13.contains(v))) || (x.lv === 14 && z >= 13.2) || (x.lv === 15 && z >= 14.3) || (x.lv >= 16 && z >= 15.5 && v.intersects(x.b));
       if (su && !map.hasLayer(x.o)) { x.o.addTo(map); nuovo = true; } else if (!su && x.lv >= 16 && map.hasLayer(x.o)) map.removeLayer(x.o); });
     if (nuovo) SF.forEach(function (x) { if (map.hasLayer(x.o)) x.o.bringToFront(); }); } // l'ordine resta quello dei dati: il più nitido sopra
@@ -785,7 +804,7 @@ if (window.L) {
   // Distanza fissa in pixel, così restano rade a ogni zoom; si ridisegnano solo nella parte visibile
   var PUNTE = {};
   function punte() {
-    var vis = map.getBounds().pad(.3);
+    var vis = vista().pad(.3);
     ['BA', 'BR', 'RA', 'RR', 'RAs', 'RRs'].forEach(function (k) {
       var lin = k.slice(0, 2), g = PUNTE[k] || (PUNTE[k] = L.layerGroup().addTo(linee[lin]));
       g.clearLayers(); var segs = D[k]; if (!segs || !segs.length) return;
@@ -816,8 +835,20 @@ if (window.L) {
   });
   DUB.forEach(function (f) { dub.push(L.marker(f.p, { title: f.s + ', ' + f.t + ': segnalata, da verificare', keyboard: true, zIndexOffset: -100, icon: L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="fm ' + f.l + ' vuota dubbio">?</div>' }) })
     .bindPopup('<b>' + f.s + ', ' + f.t + '</b>' + sensi(f) + '<small>Fermata segnalata da chi ci legge: non l\'abbiamo ancora vista né fotografata. Andiamo a controllare.</small>', { className: 'pd', maxWidth: 260, offset: [0, -10] }).addTo(map)); });
+  if (RUOTA) { // con la mappa girata i riquadri in gradi non valgono: vista d'insieme e limiti si calcolano in pixel
+    var pxT = function (z) { return L.bounds(Object.keys(D.f).map(function (id) { return map.project(D.f[id].p, z); })); };
+    var finto = function (a, e, z) { var o = map.unproject(a, z), n = map.unproject(e, z), B = L.latLngBounds(o, n); B._southWest = o; B._northEast = n; return B; };
+    zmin = function () { var b = pxT(0), s = map.getSize(); return Math.log(Math.min((s.x - 60) / (b.max.x - b.min.x), (s.y - 150) / (b.max.y - b.min.y))) / Math.LN2; }; // spazio per i pulsanti in alto (56) e in basso (94)
+    centro = function (z) { return map.unproject(pxT(z).getCenter().subtract([0, (56 - 94) / 2]), z); };
+    limiti = function (z) { var c = map.project(centro(z), z), m = map.getSize().divideBy(2), b = pxT(z), d = b.getSize().multiplyBy(.06);
+      return { z: z, min: L.point(Math.min(c.x - m.x, b.min.x - d.x), Math.min(c.y - m.y, b.min.y - d.y)), max: L.point(Math.max(c.x + m.x, b.max.x + d.x), Math.max(c.y + m.y, b.max.y + d.y)) }; };
+    allarga = function () { if (!base) return; var z = map.getZoom(), s = map.getSize(), f = Math.pow(2, z - base.z), k = Math.min(1, Math.max(0, z - map.getMinZoom())),
+        mn = base.min.multiplyBy(f), mx = base.max.multiplyBy(f), lx = Math.max(s.x / 2 * k, scelta ? 260 : 0), giu = Math.max(s.y / 2 * k, scelta ? 40 : 0), su = Math.max(s.y / 2 * k, scelta ? s.y : 0);
+      map.setMaxBounds(finto(L.point(mn.x - lx, mx.y + giu), L.point(mx.x + lx, mn.y - su), z)); };
+  }
   tutti = L.latLngBounds(Object.keys(D.f).map(function (id) { return D.f[id].p; }));
-  map.fitBounds(tutti, { padding: [13, 13], animate: false }); var z0_ = zmin(); base = limiti(z0_); map.setMaxBounds(base); map.setMinZoom(z0_); map.setView(centro(z0_), z0_, { animate: false });
+  if (RUOTA) { var z0_ = zmin(); base = limiti(z0_); map.setView(centro(z0_), z0_, { animate: false }); map.setMinZoom(z0_); allarga(); } // girata: prima la vista, poi i limiti (fitBounds in gradi qui non vale)
+  else { map.fitBounds(tutti, { padding: [13, 13], animate: false }); var z0_ = zmin(); base = limiti(z0_); map.setMaxBounds(base); map.setMinZoom(z0_); map.setView(centro(z0_), z0_, { animate: false }); }
   var tInv; map.on('zoomstart movestart', function () { clearTimeout(tInv); el('invito').classList.add('velato'); el('cond-M').classList.add('velato'); }); map.on('zoomend moveend', function () { clearTimeout(tInv); tInv = setTimeout(function () { el('invito').classList.remove('velato'); el('cond-M').classList.remove('velato'); }, 700); }); // «Tutte le fermate» trasparente mentre si muove la mappa
   map.on('zoom zoomend', misura); map.on('zoomend moveend', agg); map.on('zoomend', function () { if (!aprendo) allarga(); }); map.on('click', chiudi); map.on('popupclose', function (e) { if (e.popup === pop) { pop = null; chiudi(); } }); misura(); agg();
   var ap = Object.keys(D.f).filter(function (id) { return D.f[id].a; });
