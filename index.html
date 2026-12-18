@@ -343,6 +343,26 @@ a.tit{color:inherit;text-decoration:none;cursor:pointer} a.tit:hover{opacity:.85
 .pf .leaflet-popup-content{margin-bottom:18px} .corpo .g,.pf .leaflet-popup-content .corpo p.g{margin:14px 0 2px}
 #cond-M{z-index:900}
 @media (max-width:350px){#invito{padding:0 10px;gap:7px} #invito .fr{display:none} #cond-M{padding:0 12px}} /* telefoni stretti: i due pulsanti in basso non si toccano */
+
+/* pannello «Segnalaci» (Antonio, 18/12/2026): stessa grafica del foglio Condividi, sopra mappa, scheda e pagine */
+#seg-velo{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55)}
+#seg{position:fixed;z-index:3001;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:10px 14px calc(20px + env(safe-area-inset-bottom,0px));color:var(--ink);font-family:var(--testo)}
+#seg[hidden],#seg-velo[hidden]{display:none}
+#seg .man{display:block;width:40px;height:4px;border-radius:2px;background:#3f3f46;margin:0 auto 12px}
+#seg h4{margin:0 44px 6px 0;font:400 22px/1.1 var(--titoli);letter-spacing:.01em}
+#seg-x{position:absolute;right:10px;top:14px;width:36px;height:36px;border:0;border-radius:50%;background:var(--pill);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+.seg-su{margin:0 0 10px;font-size:14px;line-height:1.4;color:var(--ink-2)} .seg-su b{color:var(--ink)}
+.seg-tipi{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}
+.seg-tipi button{border:0;border-radius:999px;background:var(--pill);color:var(--ink-2);font:600 13.5px/1 var(--testo);padding:9px 12px;cursor:pointer}
+.seg-tipi button[aria-pressed=true]{background:#fff;color:var(--bg)}
+#seg .voce{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;color:var(--ink);padding:12px 14px;margin-top:8px;font:600 15px/1.25 var(--testo);cursor:pointer;text-decoration:none}
+#seg .voce small{display:block;font-weight:400;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+#seg .voce .q{width:38px;height:38px;border-radius:50%;background:var(--pill);display:flex;align-items:center;justify-content:center;flex:none} #seg .voce.prima .q{background:var(--rosso);color:#fff}
+.seg-nota{margin:12px 0 0;font-size:12.5px;line-height:1.4;color:var(--ink-2)} .seg-nota a{color:var(--ink-2)}
+@media (min-width:900px){#seg{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:460px;border:1px solid var(--line);border-radius:18px;padding:18px 18px 20px} #seg .man{display:none} #seg-x{top:12px}}
+.segnala{display:inline-block;margin-top:10px;padding:0;border:0;background:none;color:var(--rosso-vivo);font:600 13.5px/1.3 var(--testo);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.pd .segnala{margin-top:8px;font-size:13px}
+.chiama .cond{margin-top:12px}
 </style>
 </head>
 <body>
@@ -572,7 +592,7 @@ a.tit{color:inherit;text-decoration:none;cursor:pointer} a.tit:hover{opacity:.85
 <li><b>18 dicembre 2026.</b> Le fermate del capolinea della Linea Blu e quelle prima sono a Lama, non a Talsano: corretto il nome del quartiere in tutto il sito.</li>
 <li><b>18 dicembre 2026.</b> La fermata di via Dante Alighieri angolo via Pio XII sta su via Dante: prima l'avevamo chiamata al contrario.</li>
 </ul>
-<div class="chiama"><h2>Ne manca una? Abbiamo sbagliato?</h2><p>Se abiti lungo le linee e vedi una fermata che qui non c'è, o una messa nel posto sbagliato, scrivicelo: su Instagram siamo <b>@postilva</b>. Ogni correzione la riportiamo qui con la data.</p></div>
+<div class="chiama"><h2>Ne manca una? Abbiamo sbagliato?</h2><p>Se abiti lungo le linee e vedi una fermata che qui non c'è, o una messa nel posto sbagliato, scrivicelo: per mail o su Instagram (<b>@postilva</b>). Ogni correzione la riportiamo qui con la data.</p><button type="button" class="cond segnala-gen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Segnalaci una correzione</button></div>
 <p class="piede">Rilievo indipendente di Postilva. Non è un documento del Comune di Taranto né del gestore del servizio.</p>
 </div></main>
 <main id="metodo" class="pag" hidden><div class="dentro">
@@ -609,7 +629,7 @@ a.tit{color:inherit;text-decoration:none;cursor:pointer} a.tit:hover{opacity:.85
 <li>Foto e rilievo: Postilva, 12, 13 e 16 dicembre 2026.</li>
 </ul>
 <h2 class="t">Gli aggiornamenti</h2>
-<p>Torneremo lungo le linee e rifaremo le foto. Ogni foto porta la data in cui è stata scattata; in alto, in ogni pagina, c'è la data dell'ultimo giro.</p>
+<p>Torneremo lungo le linee e rifaremo le foto. Se vedi qualcosa che non torna, <a href="#cosa-non-torna" class="segnala-gen">segnalacelo</a>. Ogni foto porta la data in cui è stata scattata; in alto, in ogni pagina, c'è la data dell'ultimo giro.</p>
 <p class="piede">Rilievo indipendente di Postilva. Non è un documento del Comune di Taranto né del gestore del servizio. Pagina aggiornata al 18 dicembre 2026.</p>
 </div></main>
 <main id="privacy" class="pag" hidden><div class="dentro">
@@ -630,7 +650,7 @@ a.tit{color:inherit;text-decoration:none;cursor:pointer} a.tit:hover{opacity:.85
 <h2 class="t">Persone e targhe nelle foto</h2>
 <p>Le foto ritraggono fermate e strade, cioè luoghi pubblici. Prima di pubblicarle le abbiamo guardate una per una e abbiamo sfocato i volti e le targhe che si potevano riconoscere. Se in una foto ti riconosci, o riconosci la tua auto o il tuo portone, scrivici: la sistemiamo o la togliamo.</p>
 <h2 class="t">Se ci scrivi</h2>
-<p>Il sito è un progetto dell'associazione Postilva, con sede a Taranto, codice fiscale 90294300737, che è titolare del trattamento dei dati che ci mandi. Quello che ci scrivi serve a correggere e completare il rilievo e non viene pubblicato con il tuo nome. Per sapere quali tuoi dati abbiamo, per farli correggere o cancellare, scrivi a <a href="mailto:postilvaofficial@gmail.com">postilvaofficial@gmail.com</a> (posta certificata: postilva@pec.it). Puoi anche fare reclamo al Garante per la protezione dei dati personali.</p>
+<p>Il sito è un progetto dell'associazione Postilva, con sede a Taranto, codice fiscale 90294300737, che è titolare del trattamento dei dati che ci mandi. Quello che ci scrivi serve a correggere e completare il rilievo e non viene pubblicato con il tuo nome. Il pulsante «Segnalaci» non manda niente da solo: apre la tua posta o Instagram con un testo già pronto, e sei tu a decidere se inviarlo. Se ci scrivi su Instagram, il messaggio passa da Instagram e valgono anche le regole di Meta. Per sapere quali tuoi dati abbiamo, per farli correggere o cancellare, scrivi a <a href="mailto:postilvaofficial@gmail.com">postilvaofficial@gmail.com</a> (posta certificata: postilva@pec.it). Puoi anche fare reclamo al Garante per la protezione dei dati personali.</p>
 <h2 class="t">Riusare i contenuti</h2>
 <p><b>© 2026 Associazione Postilva. Tutti i diritti riservati.</b> Testi, foto, schema delle fermate, mappa e registro delle fermate sono un lavoro di Postilva. Non si possono copiare, ripubblicare, modificare o riusare, nemmeno in parte, senza la nostra autorizzazione scritta.</p>
 <p>Senza chiedere puoi: condividere il link al sito o a una sua pagina; citare un dato o una frase breve indicando la fonte, «Postilva, osservatorio sul BRT di Taranto, brt.postilva.it». Per tutto il resto (ripubblicare foto, schema o mappa, usare il registro delle fermate) scrivici ai contatti qui sopra: a testate, scuole e associazioni di solito diciamo di sì.</p>
@@ -645,6 +665,13 @@ a.tit{color:inherit;text-decoration:none;cursor:pointer} a.tit:hover{opacity:.85
 </ul>
 <p class="piede">Ultimo aggiornamento: 14 dicembre 2026. A cura di Postilva.</p>
 </div></main>
+<div id="seg-velo" hidden></div>
+<div id="seg" role="dialog" aria-modal="true" aria-labelledby="seg-t" hidden><i class="man"></i><button type="button" id="seg-x" aria-label="Chiudi">×</button><h4 id="seg-t">Segnalaci una correzione</h4>
+<p class="seg-su" id="seg-su"></p>
+<div class="seg-tipi" role="group" aria-label="Che cosa vuoi segnalare"><button type="button" data-t="Manca una fermata">Manca una fermata</button><button type="button" data-t="C'è un errore">C'è un errore</button><button type="button" data-t="Ho una foto più recente">Foto più recente</button><button type="button" data-t="Altro">Altro</button></div>
+<a class="voce prima" id="seg-mail" href="mailto:postilvaofficial@gmail.com"><span class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><span>Scrivici una mail<small>Si apre la tua posta con il testo già pronto: aggiungi cosa hai visto</small></span></a>
+<a class="voce" id="seg-ig" href="https://ig.me/m/postilva" target="_blank" rel="noopener"><span class="q"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg></span><span>Scrivici su Instagram<small>@postilva: copiamo noi il testo, tu incollalo nel messaggio</small></span></a>
+<p class="seg-nota">Se puoi, allega una foto: ci aiuta a correggere. Il tuo nome non lo pubblichiamo (<a href="#privacy" id="seg-priv">privacy</a>).</p></div>
 <div id="luce" hidden role="dialog" aria-label="Foto ingrandita"><img id="l-i" alt=""><button type="button" id="l-x" aria-label="Chiudi">×</button><button type="button" id="l-p" aria-label="Foto precedente">‹</button><button type="button" id="l-n" aria-label="Foto successiva">›</button><div id="l-c"></div></div>
 <script src="lib/leaflet.min.js"></script>
 <script>
@@ -680,6 +707,7 @@ function apri(id, vola) {
   h += '</dl>';
   if (f.a) h += '<p class="ap"><b>Da confermare.</b> ' + esc(f.a) + '</p>';
   h += '<p class="g">' + (f.n ? 'Foto e stato del ' + f.g : 'Nessuna foto: fermata segnalata sul posto') + '</p>';
+  h += '<button type="button" class="segnala" data-id="' + id + '">Qualcosa non va in questa fermata? Segnalacelo</button>';
   gal = { id: id, s: f.s, v: ord };
   if (vola) { pagina('M'); map.setView(f.p, Math.max(map.getZoom(), 16), { animate: false }); }
   var suS = !el('schema').hidden && !vola; el('scheda').classList.toggle('su-schema', suS);
@@ -845,7 +873,7 @@ if (window.L) {
     mk[id].on('click', function () { apri(id, false); });
   });
   DUB.forEach(function (f) { dub.push(L.marker(f.p, { title: f.s + ', ' + f.t + ': segnalata, da verificare', keyboard: true, zIndexOffset: -100, icon: L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="fm ' + f.l + ' vuota dubbio">?</div>' }) })
-    .bindPopup('<b>' + f.s + ', ' + f.t + '</b>' + sensi(f) + '<small>Fermata segnalata da chi ci legge: non l\'abbiamo ancora vista né fotografata. Andiamo a controllare.</small>', { className: 'pd', maxWidth: 260, offset: [0, -10] }).addTo(map)); });
+    .bindPopup('<b>' + f.s + ', ' + f.t + '</b>' + sensi(f) + '<small>Fermata segnalata da chi ci legge: non l\'abbiamo ancora vista né fotografata. Andiamo a controllare.</small><button type="button" class="segnala" data-dub="' + DUB.indexOf(f) + '">L\'hai vista? Mandaci una foto</button>', { className: 'pd', maxWidth: 260, offset: [0, -10] }).addTo(map)); });
   if (RUOTA) { // con la mappa girata i riquadri in gradi non valgono: vista d'insieme e limiti si calcolano in pixel
     var pxT = function (z) { return L.bounds(Object.keys(D.f).map(function (id) { return map.project(D.f[id].p, z); })); };
     var finto = function (a, e, z) { var o = map.unproject(a, z), n = map.unproject(e, z), B = L.latLngBounds(o, n); B._southWest = o; B._northEast = n; return B; };
@@ -961,6 +989,26 @@ el('fog-img').addEventListener('click', function () {
 [].forEach.call(document.querySelectorAll('#fog .dl'), function (a) { a.addEventListener('click', function () { setTimeout(function () { foglio(false); }, 150); }); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el('fog').hidden) foglio(false); });
 el('tit').addEventListener('click', function (e) { e.preventDefault(); if (el('b-menu').getAttribute('aria-expanded') === 'true') el('b-menu').click(); pagina('M'); }); // il titolo riporta alla mappa (Antonio, 18/12/2026)
+
+// «Segnalaci» (Antonio, 18/12/2026): niente moduli né servizi nuovi, solo una mail con il testo già pronto o un messaggio su Instagram
+var SEG = { ctx: '', tipo: '' }, segPrima;
+function segTesto() { return 'Segnalazione per brt.postilva.it\n\nCosa: ' + SEG.tipo + '\n' + (SEG.ctx ? 'Fermata: ' + SEG.ctx + '\n' : 'Dove (via, incrocio o quartiere): \n') + 'Cosa hai visto: \n\n(Se puoi, allega una foto: ci aiuta a correggere.)'; }
+function segAgg() { [].forEach.call(document.querySelectorAll('.seg-tipi button'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-t') === SEG.tipo ? 'true' : 'false'); });
+  el('seg-mail').href = 'mailto:postilvaofficial@gmail.com?subject=' + encodeURIComponent('BRT · ' + SEG.tipo + (SEG.ctx ? ' · ' + SEG.ctx : '')) + '&body=' + encodeURIComponent(segTesto()); }
+function segnala(ctx, tipo) { SEG.ctx = ctx || ''; SEG.tipo = tipo || (ctx ? "C'è un errore" : 'Manca una fermata');
+  el('seg-su').innerHTML = ctx ? 'Sulla fermata <b>' + esc(ctx) + '</b>.' : 'Una fermata che manca, una messa nel posto sbagliato, un nome sbagliato, una foto più recente: dicci cosa hai visto.';
+  segAgg(); segPrima = document.activeElement; el('seg').hidden = el('seg-velo').hidden = false; el('seg-mail').focus(); }
+function segChiudi() { el('seg').hidden = el('seg-velo').hidden = true; if (segPrima && segPrima.focus) segPrima.focus(); }
+el('seg-x').addEventListener('click', segChiudi); el('seg-velo').addEventListener('click', segChiudi);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !el('seg').hidden) { e.stopPropagation(); segChiudi(); } }, true);
+document.querySelector('.seg-tipi').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; SEG.tipo = b.getAttribute('data-t'); segAgg(); });
+el('seg-mail').addEventListener('click', function () { setTimeout(segChiudi, 300); });
+el('seg-ig').addEventListener('click', function () { var t = segTesto(); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { avviso('Testo copiato: incollalo nel messaggio'); }, function () {}); setTimeout(segChiudi, 300); });
+el('seg-priv').addEventListener('click', function (e) { e.preventDefault(); segChiudi(); pagina('V'); });
+document.addEventListener('click', function (e) { var b = e.target.closest('.segnala, .segnala-gen'); if (!b) return; e.preventDefault();
+  if (b.hasAttribute('data-id')) { var f = D.f[b.getAttribute('data-id')]; segnala(f.s + ', ' + f.t + ' (n. ' + b.getAttribute('data-id') + ')'); }
+  else if (b.hasAttribute('data-dub')) { var d = DUB[+b.getAttribute('data-dub')]; segnala(d.s + ', ' + d.t + ' (segnalata)', 'Ho una foto più recente'); }
+  else segnala(''); });
 </script>
 </body>
 </html>
