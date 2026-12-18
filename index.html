@@ -363,6 +363,8 @@ a.tit{color:inherit;text-decoration:none;cursor:pointer} a.tit:hover{opacity:.85
 .segnala{display:inline-block;margin-top:10px;padding:0;border:0;background:none;color:var(--rosso-vivo);font:600 13.5px/1.3 var(--testo);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .pd .segnala{margin-top:8px;font-size:13px}
 .chiama .cond{margin-top:12px}
+
+.seg-ctl a{font:700 18px/36px var(--testo)!important;text-decoration:none;border-bottom:0!important}
 </style>
 </head>
 <body>
@@ -815,6 +817,11 @@ if (window.L) {
   }
   map = L.map('mappa', { crs: CRS, minZoom: 11, maxZoom: 17.5, zoomSnap: 0, zoomDelta: 1, wheelPxPerZoomLevel: 45, maxBoundsViscosity: 1, bounceAtZoomLimits: false, attributionControl: false, zoomControl: false });
   L.control.zoom({ position: 'topright' }).addTo(map);
+  // «?» sotto lo zoom: apre «Segnalaci una correzione» (Antonio, 18/12/2026)
+  L.Control.Seg = L.Control.extend({ onAdd: function () { var d = L.DomUtil.create('div', 'leaflet-bar seg-ctl'), a = L.DomUtil.create('a', '', d);
+    a.href = '#'; a.setAttribute('role', 'button'); a.setAttribute('aria-label', 'Segnalaci una correzione'); a.title = 'Segnalaci una correzione'; a.textContent = '?';
+    L.DomEvent.disableClickPropagation(d); L.DomEvent.on(a, 'click', function (e) { L.DomEvent.preventDefault(e); segnala(''); }); return d; } });
+  new L.Control.Seg({ position: 'topright' }).addTo(map);
   // + e −: un livello a tocco; i tocchi dati mentre lo zoom è ancora in corso non si perdono più (prima ne andava perso uno su due)
   var meta = null, ritenta = false;
   function passo(dz) { var da = (meta !== null && map._animatingZoom) ? meta : map.getZoom();
@@ -881,7 +888,7 @@ if (window.L) {
     // (selettori, + e −, «Tutte le fermate», Condividi: misurati sulla pagina); si prova anche a spostare un po' il centro
     var VIS = null;
     var calcola = function () { var s = map.getSize(), r0 = el('mappa').getBoundingClientRect(), P = Object.keys(D.f).map(function (id) { return map.project(D.f[id].p, 0); }), b = L.bounds(P), m = 14;
-      var tappi = ['.scelta', '.leaflet-control-zoom', '#invito', '#cond-M'].map(function (q) { var e = document.querySelector(q); if (!e) return null; var r = e.getBoundingClientRect(); if (!r.width) return null;
+      var tappi = ['.scelta', '.leaflet-control-zoom', '.seg-ctl', '#invito', '#cond-M'].map(function (q) { var e = document.querySelector(q); if (!e) return null; var r = e.getBoundingClientRect(); if (!r.width) return null;
         return [r.left - r0.left - 8, r.top - r0.top - 8, r.right - r0.left + 8, r.bottom - r0.top + 8]; }).filter(Boolean);
       var va = function (z, dx, dy) { var f = Math.pow(2, z), c = b.getCenter().multiplyBy(f).add([dx, dy]);
         for (var i = 0; i < P.length; i++) { var x = P[i].x * f - c.x + s.x / 2, y = P[i].y * f - c.y + s.y / 2;
