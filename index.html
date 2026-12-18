@@ -63,8 +63,8 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--rosso);outline-offs
 .fm .vs{position:absolute;left:50%;bottom:calc(var(--d) * -.2);transform:translateX(-50%);display:none;white-space:nowrap;font-family:var(--titoli);font-size:calc(var(--d) * .24);line-height:1;letter-spacing:.04em;border-radius:99px;overflow:hidden;border:1.5px solid var(--blu);background:var(--bianco);color:var(--blu)}
 .fm .vs b{display:inline-block;font-weight:400;padding:.18em .5em .14em} .fm .vs b.A{background:var(--blu);color:var(--bianco)}
 #mappa.grande .fm .vs{display:block}
-.frec{width:24px;height:24px;margin:-12px 0 0 -12px;pointer-events:none} .frec svg{display:block;width:24px;height:24px;overflow:visible;filter:drop-shadow(0 1px 1.5px rgba(33,45,87,.45))}
-#mappa.lontano .frec{display:none}
+.punta{width:10px;height:10px;margin:-5px 0 0 -5px;pointer-events:none} .punta svg{display:block;overflow:visible}
+
 #barra .dx{display:flex;gap:6px;align-items:center;flex:none}
 .pagine{display:flex;gap:4px} .pagine button{font-family:var(--titoli);font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:var(--bianco);background:transparent;border:2px solid var(--bianco);border-radius:18px;padding:0 11px;height:36px;cursor:pointer}
 .pagine button[aria-pressed=true]{background:var(--bianco);color:var(--blu)}
@@ -241,7 +241,7 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 .leaflet-image-layer{filter:grayscale(1) invert(1) brightness(.86) contrast(1.02)}
 .leaflet-container{background:#0b0b0c}
 .fm.B{--c1:var(--blu-chiaro)} .fm.RB{--c2:var(--blu-chiaro)}
-.frec svg{filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6))}
+
 /* condividi e scarica (Antonio, 14/12/2026) */
 .cond,.dl{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 16px;border-radius:14px;font:600 14.5px/1 var(--testo);cursor:pointer;text-decoration:none;white-space:nowrap}
 .cond{border:0;background:var(--rosso);color:#fff} .dl{border:1px solid var(--line);background:var(--surface-2);color:var(--ink)} .dl[hidden]{display:none}
@@ -740,23 +740,34 @@ if (window.L) {
     SF.forEach(function (x) { var su = x.lv === 13 || (x.lv === 12 && !(z13 && z13.contains(v))) || (x.lv === 14 && z >= 13.2) || (x.lv === 15 && z >= 14.3) || (x.lv >= 16 && z >= 15.5 && v.intersects(x.b));
       if (su && !map.hasLayer(x.o)) { x.o.addTo(map); nuovo = true; } else if (!su && x.lv >= 16 && map.hasLayer(x.o)) map.removeLayer(x.o); });
     if (nuovo) SF.forEach(function (x) { if (map.hasLayer(x.o)) x.o.bringToFront(); }); } // l'ordine resta quello dei dati: il più nitido sopra
-  function frecce(segs, col, g) { // freccette del verso, spostate sulla destra di chi viaggia: così andata e ritorno non si coprono
-    (typeof segs[0][0] === 'number' ? [segs] : segs).forEach(function (seg) {
-      var acc = 130, passo = 270;
-      for (var i = 0; i < seg.length - 1; i++) {
-        var a = seg[i], b = seg[i + 1], dx = (b[1] - a[1]) * 84500, dy = (b[0] - a[0]) * 111320, len = Math.sqrt(dx * dx + dy * dy); if (len < 1) continue;
-        while (acc <= len) { var t = acc / len, ang = Math.atan2(-dy, dx) * 180 / Math.PI;
-          L.marker([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], { interactive: false, keyboard: false, zIndexOffset: -1000,
-            icon: L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="frec" style="transform:rotate(' + ang.toFixed(0) + 'deg) translateY(11px)"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 3.5 L15 9 L4 14.5 L6.5 9 Z" fill="' + col + '" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>' }) }).addTo(g);
-          acc += passo; }
-        acc -= len;
-      }
+  // verso di marcia: piccole punte bianche dentro la linea (Antonio, 18/12/2026: le frecce di prima erano troppo invasive).
+  // Distanza fissa in pixel, così restano rade a ogni zoom; si ridisegnano solo nella parte visibile
+  var PUNTE = {};
+  function punte() {
+    var vis = map.getBounds().pad(.3);
+    ['BA', 'BR', 'RA', 'RR', 'RAs', 'RRs'].forEach(function (k) {
+      var lin = k.slice(0, 2), g = PUNTE[k] || (PUNTE[k] = L.layerGroup().addTo(linee[lin]));
+      g.clearLayers(); var segs = D[k]; if (!segs || !segs.length) return;
+      var blu = k[0] === 'B', sv = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">' +
+        (blu ? '' : '<path d="M3 1.5 L7 5 L3 8.5" fill="none" stroke="#CC1417" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>') +
+        '<path d="M3 1.5 L7 5 L3 8.5" fill="none" stroke="#fff" stroke-width="' + (blu ? 1.8 : 1.6) + '" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      (typeof segs[0][0] === 'number' ? [segs] : segs).forEach(function (seg) {
+        var acc = 60, passo = 110;
+        for (var i = 0; i < seg.length - 1; i++) {
+          var a = map.latLngToLayerPoint(seg[i]), b = map.latLngToLayerPoint(seg[i + 1]), dx = b.x - a.x, dy = b.y - a.y, len = Math.sqrt(dx * dx + dy * dy); if (len < .5) continue;
+          while (acc <= len) { var t = acc / len, p = map.layerPointToLatLng([a.x + dx * t, a.y + dy * t]);
+            if (vis.contains(p)) L.marker(p, { interactive: false, keyboard: false, zIndexOffset: -1000,
+              icon: L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="punta" style="transform:rotate(' + (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0) + 'deg)">' + sv + '</div>' }) }).addTo(g);
+            acc += passo; }
+          acc -= len;
+        }
+      });
     });
   }
   ['A', 'R'].forEach(function (v) { linee['B' + v] = L.layerGroup([L.polyline(D['B' + v], { color: '#8ea0e6', weight: 7, opacity: .95, lineJoin: 'round', interactive: false })]).addTo(map); });
   ['A', 'R'].forEach(function (v) { linee['R' + v] = L.layerGroup([L.polyline(D['R' + v], { color: '#CC1417', weight: 3.5, opacity: 1, lineJoin: 'round', interactive: false }),
                           L.polyline(D['R' + v + 's'], { color: '#CC1417', weight: 3.5, dashArray: '2 8', lineCap: 'round', interactive: false })]).addTo(map); });
-  ['A', 'R'].forEach(function (v) { frecce(D['B' + v], '#8ea0e6', linee['B' + v]); frecce(D['R' + v], '#CC1417', linee['R' + v]); frecce(D['R' + v + 's'], '#CC1417', linee['R' + v]); });
+  map.on('zoomend moveend', punte); map.whenReady(punte); // dopo che la vista è impostata
   Object.keys(D.f).forEach(function (id) {
     var f = D.f[id], img = f.n ? ' style="background-image:url(mini.webp);background-size:' + D.col * 100 + '% ' + D.rig * 100 + '%;background-position:' + (f.m % D.col) / (D.col - 1) * 100 + '% ' + (D.rig > 1 ? Math.floor(f.m / D.col) / (D.rig - 1) * 100 : 0) + '%"' : '';
     mk[id] = L.marker(f.p, { title: f.s + ', ' + f.t, keyboard: true, icon: L.divIcon({ className: '', iconSize: [0, 0], html: '<div class="fm ' + f.l + (f.n ? '' : ' vuota') + '"' + img + '>' + (f.n ? '' : '?') + '<span class="vs">' + f.k.map(function (v) { return v === 'A' ? '<b class="A">A</b>' : v === 'R' ? '<b>R</b>' : v === 'C' ? '<b class="A">CAP</b>' : '<b class="A">A</b><b>R</b>'; }).join('') + '</span></div>' }) }).addTo(map);
