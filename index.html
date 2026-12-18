@@ -767,7 +767,7 @@ if (window.L) {
   // Da computer la mappa è ruotata (Antonio, 18/12/2026): la rete va da nord a sud, lo schermo è largo; girata di RUOTA_GRADI in senso
   // antiorario, Paolo VI sta a sinistra e Lama a destra e la mappa riempie lo schermo. Si ruota la proiezione (Leaflet non ruota da solo):
   // linee e fermate restano dritte, gli sfondi (immagini già pronte) vengono girati con una trasformazione CSS, quindi le scritte dello sfondo sono inclinate.
-  var RUOTA = largo.matches, RUOTA_GRADI = +(location.search.match(/gradi=(-?\d+)/) || [0, 80])[1], CRS = L.CRS.EPSG3857;
+  var RUOTA = largo.matches, RUOTA_GRADI = +(location.search.match(/gradi=(-?\d+)/) || [0, 45])[1], CRS = L.CRS.EPSG3857;
   if (RUOTA) {
     var SM = L.Projection.SphericalMercator, cr = Math.cos(RUOTA_GRADI * Math.PI / 180), sr = Math.sin(RUOTA_GRADI * Math.PI / 180), C0 = SM.project(L.latLng(40.46, 17.25));
     CRS = L.extend({}, L.CRS.EPSG3857, { projection: { bounds: SM.bounds,
