@@ -767,7 +767,7 @@ if (window.L) {
   // Da computer la mappa è ruotata (Antonio, 18/12/2026): la rete va da nord a sud, lo schermo è largo; girata di RUOTA_GRADI in senso
   // antiorario, Paolo VI sta a sinistra e Lama a destra e la mappa riempie lo schermo. Si ruota la proiezione (Leaflet non ruota da solo):
   // linee e fermate restano dritte, gli sfondi (immagini già pronte) vengono girati con una trasformazione CSS, quindi le scritte dello sfondo sono inclinate.
-  var RUOTA = largo.matches, RUOTA_GRADI = +(location.search.match(/gradi=(-?\d+)/) || [0, 30])[1], CRS = L.CRS.EPSG3857;
+  var RUOTA = largo.matches, RUOTA_GRADI = +(location.search.match(/gradi=(-?\d+)/) || [0, 20])[1], CRS = L.CRS.EPSG3857;
   if (RUOTA) {
     var SM = L.Projection.SphericalMercator, cr = Math.cos(RUOTA_GRADI * Math.PI / 180), sr = Math.sin(RUOTA_GRADI * Math.PI / 180), C0 = SM.project(L.latLng(40.46, 17.25));
     CRS = L.extend({}, L.CRS.EPSG3857, { projection: { bounds: SM.bounds,
@@ -838,8 +838,23 @@ if (window.L) {
   if (RUOTA) { // con la mappa girata i riquadri in gradi non valgono: vista d'insieme e limiti si calcolano in pixel
     var pxT = function (z) { return L.bounds(Object.keys(D.f).map(function (id) { return map.project(D.f[id].p, z); })); };
     var finto = function (a, e, z) { var o = map.unproject(a, z), n = map.unproject(e, z), B = L.latLngBounds(o, n); B._southWest = o; B._northEast = n; return B; };
-    zmin = function () { var b = pxT(0), s = map.getSize(); return Math.log(Math.min((s.x - 60) / (b.max.x - b.min.x), (s.y - 150) / (b.max.y - b.min.y))) / Math.LN2; }; // spazio per i pulsanti in alto (56) e in basso (94)
-    centro = function (z) { return map.unproject(pxT(z).getCenter().subtract([0, (56 - 94) / 2]), z); };
+    // vista d'insieme: lo zoom più grande in cui tutte le fermate stanno nello schermo e nessuna finisce sotto i pulsanti
+    // (selettori, + e −, «Tutte le fermate», Condividi: misurati sulla pagina); si prova anche a spostare un po' il centro
+    var VIS = null;
+    var calcola = function () { var s = map.getSize(), r0 = el('mappa').getBoundingClientRect(), P = Object.keys(D.f).map(function (id) { return map.project(D.f[id].p, 0); }), b = L.bounds(P), m = 14;
+      var tappi = ['.scelta', '.leaflet-control-zoom', '#invito', '#cond-M'].map(function (q) { var e = document.querySelector(q); if (!e) return null; var r = e.getBoundingClientRect(); if (!r.width) return null;
+        return [r.left - r0.left - 8, r.top - r0.top - 8, r.right - r0.left + 8, r.bottom - r0.top + 8]; }).filter(Boolean);
+      var va = function (z, dx, dy) { var f = Math.pow(2, z), c = b.getCenter().multiplyBy(f).add([dx, dy]);
+        for (var i = 0; i < P.length; i++) { var x = P[i].x * f - c.x + s.x / 2, y = P[i].y * f - c.y + s.y / 2;
+          if (x < m || y < m || x > s.x - m || y > s.y - m) return false;
+          for (var j = 0; j < tappi.length; j++) { var t = tappi[j]; if (x > t[0] && x < t[2] && y > t[1] && y < t[3]) return false; } }
+        return true; };
+      var z = Math.log(Math.min((s.x - 2 * m) / (b.max.x - b.min.x), (s.y - 2 * m) / (b.max.y - b.min.y))) / Math.LN2;
+      for (; z > 5; z -= .02) for (var dy = 0; dy <= 160; dy += 8) for (var sy = -1; sy <= 1; sy += 2) for (var dx = 0; dx <= 160; dx += 8) for (var sx = -1; sx <= 1; sx += 2)
+        if (va(z, sx * dx, sy * dy)) return VIS = { z: z, c: b.getCenter().add(L.point(sx * dx, sy * dy).divideBy(Math.pow(2, z))) };
+      return VIS = { z: z, c: b.getCenter() }; };
+    zmin = function () { return calcola().z; };
+    centro = function (z) { if (!VIS) calcola(); return map.unproject(VIS.c.multiplyBy(Math.pow(2, z)), z); };
     limiti = function (z) { var c = map.project(centro(z), z), m = map.getSize().divideBy(2), b = pxT(z), d = b.getSize().multiplyBy(.06);
       return { z: z, min: L.point(Math.min(c.x - m.x, b.min.x - d.x), Math.min(c.y - m.y, b.min.y - d.y)), max: L.point(Math.max(c.x + m.x, b.max.x + d.x), Math.max(c.y + m.y, b.max.y + d.y)) }; };
     allarga = function () { if (!base) return; var z = map.getZoom(), s = map.getSize(), f = Math.pow(2, z - base.z), k = Math.min(1, Math.max(0, z - map.getMinZoom())),
