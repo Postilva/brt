@@ -333,6 +333,14 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 .corpo .g{margin-top:10px}
 
 a.tit{color:inherit;text-decoration:none;cursor:pointer} a.tit:hover{opacity:.85}
+
+/* 18/12/2026 (Antonio): «Tutte le fermate» in basso a sinistra, Condividi in basso a destra; + e − a grandezza piena (Leaflet su touch li stringeva a 30 px e li tagliava) */
+.leaflet-touch .leaflet-bar a{width:36px;height:36px;line-height:36px}
+#invito{left:10px;right:auto}
+.cond.tonda{top:auto;right:10px;bottom:calc(18px + env(safe-area-inset-bottom,0px));width:44px;height:44px;min-height:44px;border-radius:999px;transition:opacity .25s}
+.cond.tonda.velato{opacity:.3}
+@media (min-width:900px){#invito{left:24px;right:auto} .cond.tonda{right:24px;bottom:24px}}
+.pf .leaflet-popup-content{margin-bottom:18px} .corpo .g,.pf .leaflet-popup-content .corpo p.g{margin:14px 0 2px}
 </style>
 </head>
 <body>
@@ -808,7 +816,7 @@ if (window.L) {
     .bindPopup('<b>' + f.s + ', ' + f.t + '</b>' + sensi(f) + '<small>Fermata segnalata da chi ci legge: non l\'abbiamo ancora vista né fotografata. Andiamo a controllare.</small>', { className: 'pd', maxWidth: 260, offset: [0, -10] }).addTo(map)); });
   tutti = L.latLngBounds(Object.keys(D.f).map(function (id) { return D.f[id].p; }));
   map.fitBounds(tutti, { padding: [13, 13], animate: false }); var z0_ = zmin(); base = limiti(z0_); map.setMaxBounds(base); map.setMinZoom(z0_); map.setView(centro(z0_), z0_, { animate: false });
-  var tInv; map.on('zoomstart movestart', function () { clearTimeout(tInv); el('invito').classList.add('velato'); }); map.on('zoomend moveend', function () { clearTimeout(tInv); tInv = setTimeout(function () { el('invito').classList.remove('velato'); }, 700); }); // «Tutte le fermate» trasparente mentre si muove la mappa
+  var tInv; map.on('zoomstart movestart', function () { clearTimeout(tInv); el('invito').classList.add('velato'); el('cond-M').classList.add('velato'); }); map.on('zoomend moveend', function () { clearTimeout(tInv); tInv = setTimeout(function () { el('invito').classList.remove('velato'); el('cond-M').classList.remove('velato'); }, 700); }); // «Tutte le fermate» trasparente mentre si muove la mappa
   map.on('zoom zoomend', misura); map.on('zoomend moveend', agg); map.on('zoomend', function () { if (!aprendo) allarga(); }); map.on('click', chiudi); map.on('popupclose', function (e) { if (e.popup === pop) { pop = null; chiudi(); } }); misura(); agg();
   var ap = Object.keys(D.f).filter(function (id) { return D.f[id].a; });
   el('aperti').innerHTML = ap.map(function (id) { var f = D.f[id]; return '<li><a href="#cornice" data-id="' + id + '">' + esc(f.s) + ', ' + esc(f.t) + '</a><br>' + esc(f.a) + '</li>'; }).join('');
