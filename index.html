@@ -313,6 +313,11 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 .fm.dubbio{background:var(--bg);color:#fff;border-style:dashed;cursor:help}
 .pd .leaflet-popup-content-wrapper,.pd .leaflet-popup-tip{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 6px 22px rgba(0,0,0,.5)}
 .pd .leaflet-popup-content{margin:12px 14px;font:14px/1.45 var(--testo)} .pd .leaflet-popup-content b{display:block;font-size:15px;margin-bottom:2px} .pd small{display:block;margin-top:6px;color:var(--ink-2);font-size:12.5px} .pd a.leaflet-popup-close-button{color:var(--ink-2)}
+
+/* da lontano: fermate come semplici punti, niente foto, niente punte del verso (Antonio, 18/12/2026) */
+#mappa.punti .fm{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;background:var(--c1)!important;border:1.5px solid #fff;box-shadow:0 0 0 1.5px var(--c2),0 1px 2px rgba(0,0,0,.5);font-size:0}
+#mappa.punti .fm.dubbio{background:var(--bg)!important;border:1.5px dashed #fff}
+#mappa.punti .fm .vs,#mappa.punti .punta{display:none}
 </style>
 </head>
 <body>
@@ -611,7 +616,8 @@ var D = {"col":10,"rig":10,"sfondi":[{"f":"sfondo/z12.webp","b":[[40.17887331434
 var map, mk = {}, linee = {}, filtro = 'T', scelta = null, gal = [], gi = 0;
 function el(i) { return document.getElementById(i); }
 function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-function misura() { var z = map.getZoom(); var d = Math.max(9, Math.min(68, 9 * Math.pow(2, (z - 12.6) * .72))); el('mappa').style.setProperty('--d', d.toFixed(1) + 'px'); el('mappa').classList.toggle('grande', d >= 30); el('mappa').classList.toggle('lontano', z < 13.4); }
+function misura() { var z = map.getZoom(); var d = Math.max(9, Math.min(68, 9 * Math.pow(2, (z - 12.6) * .72))); el('mappa').style.setProperty('--d', d.toFixed(1) + 'px'); el('mappa').classList.toggle('grande', d >= 30); el('mappa').classList.toggle('lontano', z < 13.4); el('mappa').classList.toggle('punti', z < SOGLIA_FOTO); }
+var SOGLIA_FOTO = 14.5; // sotto questo zoom le fermate sono solo punti, senza foto né punte del verso (Antonio, 18/12/2026)
 function etichetta(st) { return st.indexOf('in cantiere') === 0 ? 'cantiere' : st.indexOf('a metà') === 0 ? 'senza pensilina' : st.indexOf('stato da rilevare') === 0 ? 'da fotografare' : ''; }
 var largo = window.matchMedia('(min-width:900px)'), stato = 'mezza', verso = 'A', senso = 'E', tutti;
 var ET = { A: 'Andata', R: 'Ritorno', C: 'Capolinea', U: 'Andata e ritorno' };
