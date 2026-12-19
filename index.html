@@ -296,6 +296,8 @@ button:focus-visible,a:focus-visible{outline-color:var(--rosso-vivo)}
 #invito.velato{opacity:.3}
 @media (min-width:900px){#torna{left:24px;bottom:24px} .cond.fab{bottom:24px} #invito{right:24px;bottom:24px}}
 #schema::after{content:"";display:block;height:84px} #torna{transition:opacity .25s} #torna.velato{opacity:.25}
+/* 19/12/2026 (Antonio): Torna alla mappa non resta sopra il foglio Condividi; velato anche nelle pagine di testo */
+#torna.sotto-foglio{display:none}
 /* testata B, a sinistra (Antonio, 15/12/2026) */
 .vB{gap:12px}
 .vB .lg{display:flex;align-items:center;gap:7px;color:var(--ink);text-decoration:none}.vB .lg .marchio{height:28px}
@@ -934,7 +936,7 @@ el('invito').addEventListener('click', function () { pagina('S'); });
 el('torna').addEventListener('click', function () { pagina('M'); });
 
 new MutationObserver(function () { el('invito').classList.toggle('via', !el('scheda').hidden); }).observe(el('scheda'), { attributes: true, attributeFilter: ['hidden'] });
-(function () { var t; el('schema').addEventListener('scroll', function () { el('cond-S').classList.add('velato'); el('torna').classList.add('velato'); clearTimeout(t); t = setTimeout(function () { el('cond-S').classList.remove('velato'); el('torna').classList.remove('velato'); }, 700); }, { passive: true }); })();
+(function () { var t; ['schema', 'punti', 'metodo', 'privacy'].forEach(function (id) { el(id).addEventListener('scroll', function () { el('cond-S').classList.add('velato'); el('torna').classList.add('velato'); clearTimeout(t); t = setTimeout(function () { el('cond-S').classList.remove('velato'); el('torna').classList.remove('velato'); }, 700); }, { passive: true }); }); })();
 el('b-menu').addEventListener('click', function (e) { e.stopPropagation(); menu(!el('barra').classList.contains('aperto')); });
 document.addEventListener('click', function (e) { if (el('barra').classList.contains('aperto') && !el('barra').contains(e.target)) menu(false); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu(false); });
@@ -978,7 +980,7 @@ var IMG = { A: ['schema/brt-taranto-fermate-andata.jpg?v=20261218', 'brt-taranto
 function puoFile() { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] })); } catch (e) { return false; } }
 function prepara(v) { if (pronte[v]) return; pronte[v] = fetch(IMG[v][0]).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { return new File([b], IMG[v][1], { type: 'image/jpeg' }); }); pronte[v].catch(function () { pronte[v] = null; }); }
 function foglio(on) {
-  el('fog').hidden = el('fog-velo').hidden = !on;
+  el('fog').hidden = el('fog-velo').hidden = !on; el('torna').classList.toggle('sotto-foglio', on);
   if (!on) { if (fogPrima) fogPrima.focus(); return; }
   fogPrima = document.activeElement;
   var f = puoFile(); el('fog-img').hidden = !f; if (f) { el('fog-img-s').textContent = IMG[verso][2] + ', firmata Postilva: va dritta su WhatsApp'; prepara(verso); }
