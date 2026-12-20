@@ -4,11 +4,15 @@
 // Usa le variabili della pagina: D (fermate e tracciati), map, el, esc, apri, largo, allarga. Strade e luoghi (cerca.json, da OpenStreetMap) si caricano al primo uso.
 (function () {
   'use strict';
-  var KX = 111320 * Math.cos(40.46 * Math.PI / 180), KY = 110574;
+  var KX = 111320 * Math.cos(40.46 * Math.PI / 180), KYM = 110574;
   // Ipotesi nostre, dichiarate nella pagina: m/min a piedi e in bus, attesa a ogni salita, sovrapprezzo di un cambio, sosta a ogni fermata, strade non dritte.
   var PIEDI = 75, BUS = 300, SALITA = 8, CAMBIA = 7, SOSTA = .5, DEVIA = 1.3, CAMBIO_A_PIEDI = 400, LONTANO = 1500;
   var KEYS = ['RA', 'RR', 'BA', 'BR'];
-  function xy(p) { return [p[1] * KX, p[0] * KY]; }
+  // Bus Kyma di oggi, solo per avvicinarsi al BRT da lontano e per l'ultimo tratto (Antonio, 20/12/2026: «solo con avvicinamento»).
+  // Ipotesi nostre: 15 km/h, attesa pari a metà dell'intervallo medio fra due corse feriali (16 ore di servizio), fra 6 e 30 minuti.
+  var BUSK = 250, KLONTANO = 700, KVICINO = 350, KPIEDI = 1500, KZONA = 3;
+  function attesaK(p) { return Math.max(6, Math.min(30, 16 * 60 / Math.max(1, p.corse) / 2)); }
+  function xy(p) { return [p[1] * KX, p[0] * KYM]; }
   function dist(a, b) { var A = xy(a), B = xy(b); return Math.hypot(A[0] - B[0], A[1] - B[1]); }
   function piedi(m) { return m * DEVIA / PIEDI; }
 
@@ -85,18 +89,36 @@
   function cerca(da, a, vietate, conBus) {
     var r = rete(), dc = {}, prima = {}, come = {}, fatto = {}, coda = [], ids = Object.keys(D.f);
     function vicino(punti, p) { var b = [1e9, null]; punti.forEach(function (q) { var d = dist(q, p); if (d < b[0]) b = [d, q]; }); return b; }
-    function metti(n, c, p, h) { if (dc[n] === undefined || c < dc[n] - 1e-9) { dc[n] = c; prima[n] = p; come[n] = h; coda.push([c, n]); } }
+    function metti(n, c, p, h) { if (dc[n] === undefined || c < dc[n] - 1e-9) { dc[n] = c; prima[n] = p; come[n] = h; spingi([c, n]); } }
+    function spingi(x) { coda.push(x); var i = coda.length - 1; while (i) { var j = (i - 1) >> 1; if (coda[j][0] <= x[0]) break; coda[i] = coda[j]; i = j; } coda[i] = x; }
+    function togli() { var t = coda[0], x = coda.pop(); if (coda.length) { var i = 0, n = coda.length; for (;;) { var l = 2 * i + 1, m = l; if (l >= n) break; if (l + 1 < n && coda[l + 1][0] < coda[l][0]) m = l + 1; if (coda[m][0] >= x[0]) break; coda[i] = coda[m]; i = m; } coda[i] = x; } return t; }
+    function lontano(punti) { var m = 1e9; punti.forEach(function (q) { ids.forEach(function (id) { var d = dist(q, D.f[id].p); if (d < m) m = d; }); }); return m > KLONTANO; }
+    var kOk = KM && conBus !== false && !(vietate && vietate.RA && vietate.RR && vietate.BA && vietate.BR), kDa = kOk && lontano(da.punti), kA = kOk && lontano(a.punti);
     metti('O', 0, null, null);
     while (coda.length) {
-      var mi = 0; for (var i = 1; i < coda.length; i++) if (coda[i][0] < coda[mi][0]) mi = i;
-      var e = coda.splice(mi, 1)[0], n = e[1]; if (fatto[n]) continue; fatto[n] = true; if (n === 'X') break;
+      var e = togli(), n = e[1]; if (fatto[n]) continue; fatto[n] = true; if (n === 'X') break;
       var c = dc[n], id, salite;
       if (n === 'O') {
         if (!conBus) { var dd = Infinity, pp; da.punti.forEach(function (q) { var x = vicino(a.punti, q); if (x[0] < dd) { dd = x[0]; pp = [q, x[1]]; } }); metti('X', c + piedi(dd), 'O', { t: 'piedi', m: dd, da: pp[0], a: pp[1] }); }
         ids.forEach(function (id) { var x = vicino(da.punti, D.f[id].p); metti('Q0:' + id, c + piedi(x[0]), 'O', { t: 'piedi', m: x[0], da: x[1], a: D.f[id].p, f: id }); });
+        if (kDa) KM.f.forEach(function (f, s) { var x = vicino(da.punti, f.p); if (x[0] <= KPIEDI) metti('K0:' + s, c + piedi(x[0]), 'O', { t: 'piedi', m: x[0], da: x[1], a: f.p }); });
+      } else if (n[0] === 'K') { // bus Kyma: K0/K2 a terra prima di salire (0 = verso il BRT, 2 = dopo il BRT), K3 sceso dopo il BRT; KA/KE a bordo
+        var km_ = n.match(/^K([023]):(\d+)$/);
+        if (km_) {
+          var s = +km_[2], fase = km_[1];
+          if (fase === '3') { var x = vicino(a.punti, KM.f[s].p); metti('X', c + piedi(x[0]), n, { t: 'piedi', m: x[0], da: KM.f[s].p, a: x[1] }); }
+          else KM.f[s].pas.forEach(function (pi) { var p = KM.p[pi[0]], z = fase === '0' ? (KM.f[s].brt.length ? 1 : 0) : 0; metti((fase === '0' ? 'KA' : 'KE') + z + '|' + pi[0] + ':' + pi[1], c + attesaK(p), n, { t: 'ksali', p: pi[0], i: pi[1] }); });
+        } else {
+          var kb = n.match(/^K([AE])(\d)\|(\d+):(\d+)$/), dir = kb[1], z = +kb[2], pi = +kb[3], i = +kb[4], p = KM.p[pi], s = p.s[i];
+          if (come[n].t !== 'ksali') { // scendere
+            if (dir === 'A') KM.f[s].brt.forEach(function (b) { metti('Q0:' + b[0], c + piedi(b[1]), n, { t: 'kscendi', p: pi, i: i, m: b[1], a: D.f[b[0]].p, f: b[0] }); });
+            else metti('K3:' + s, c, n, { t: 'kscendi', p: pi, i: i, m: 0 });
+          }
+          if (i + 1 < p.s.length) { var z2 = z + (KM.f[p.s[i + 1]].brt.length ? 1 : 0); if (z2 <= (dir === 'A' ? KZONA : KZONA - 1)) metti('K' + dir + z2 + '|' + pi + ':' + (i + 1), c + (p.cum[i + 1] - p.cum[i]) / BUSK + SOSTA, n, { t: 'kbus', p: pi, i: i }); }
+        }
       } else if (/^[PQ]\d:/.test(n)) { // a terra a una fermata: Q = non ancora salito, P = sceso; il numero conta le salite fatte
         id = n.slice(3); salite = +n[1]; var p = D.f[id].p;
-        if (n[0] === 'P') { var x = vicino(a.punti, p); metti('X', c + piedi(x[0]), n, { t: 'piedi', m: x[0], da: p, a: x[1] }); }
+        if (n[0] === 'P') { var x = vicino(a.punti, p); metti('X', c + piedi(x[0]), n, { t: 'piedi', m: x[0], da: p, a: x[1] }); if (kA) (KM.vicine[id] || []).forEach(function (b) { metti('K2:' + b[0], c + piedi(b[1]), n, { t: 'piedi', m: b[1], da: p, a: KM.f[b[0]].p }); }); }
         if (salite < 3) KEYS.forEach(function (k) { if (r.bus[k + ':' + id] && !(vietate && vietate[k])) metti('S' + (salite + 1) + '|' + k + ':' + id, c + SALITA + (salite ? CAMBIA : 0), n, { t: 'sali', k: k, f: id }); });
         if (n[0] === 'P') ids.forEach(function (j) { if (j === id) return; var d = dist(p, D.f[j].p); if (d <= CAMBIO_A_PIEDI) metti('P' + salite + ':' + j, c + piedi(d), n, { t: 'piedi', m: d, da: p, a: D.f[j].p, f: j, cambio: true }); });
       } else { // sul bus
@@ -116,25 +138,30 @@
       else if (s.t === 'sali') { bus = { t: 'bus', k: s.k, da: s.f, ferm: 0, m: 0, geo: [] }; out.push(bus); }
       else if (s.t === 'bus') { bus.m += s.ar.m; if (R.bus[s.ar.a]) bus.ferm++; var pz = R.pezzi[s.ar.pz]; bus.geo = bus.geo.concat(pezzo(pz.path, pz.cum, s.ar.o1, s.ar.o2)); }
       else if (s.t === 'scendi') { bus.a = s.f; }
+      else if (s.t === 'ksali') { bus = { t: 'kyma', p: s.p, i0: s.i, i1: s.i, m: 0, geo: [] }; out.push(bus); }
+      else if (s.t === 'kbus') { var pk = KM.p[s.p]; bus.i1 = s.i + 1; bus.m += pk.cum[s.i + 1] - pk.cum[s.i]; bus.geo = bus.geo.concat(pk.g.slice(pk.v[s.i], pk.v[s.i + 1] + 1)); }
+      else if (s.t === 'kscendi') { if (s.m > 15) out.push({ t: 'piedi', m: s.m, da: KM.f[KM.p[s.p].s[s.i]].p, a: s.a, f: s.f, geo: [KM.f[KM.p[s.p].s[s.i]].p, s.a] }); }
     });
     out.forEach(function (t) { if (t.t !== 'bus') return; var k2 = (t.k[0] === 'R' ? 'B' : 'R') + t.k[1]; t.altra = corsa(k2, t.da, t.a); t.k2 = k2; }); // anche l'altra linea va bene?
     return out.filter(function (t) { return t.t === 'bus' || t.m > 15; });
   }
-  function firma(o) { return o.tratti.map(function (t) { return t.t === 'bus' ? (insieme(t) ? 'RB' + t.k[1] : t.k) + t.da + '-' + t.a : ''; }).join('|'); }
+  function firma(o) { return o.tratti.map(function (t) { return t.t === 'bus' ? (insieme(t) ? 'RB' + t.k[1] : t.k) + t.da + '-' + t.a : t.t === 'kyma' ? 'K' + KM.p[t.p].l : ''; }).join('|'); }
   function opzioni(da, a) {
     var tutte = [], viste = {};
     function prova(v) { var o = cerca(da, a, v, true); if (!o || viste[firma(o)]) return o; viste[firma(o)] = 1; tutte.push(o); return o; }
     var b = prova(null);
     if (b) b.tratti.forEach(function (t) { if (t.t !== 'bus') return; var v = {}; v[t.k] = 1; var o = prova(v); if (o) o.tratti.forEach(function (u) { if (u.t === 'bus' && u.k !== t.k) { var w = {}; w[t.k] = 1; w[u.k] = 1; prova(w); } }); });
-    var aPiedi = cerca(da, a, { RA: 1, RR: 1, BA: 1, BR: 1 });
+    var aPiedi = cerca(da, a, { RA: 1, RR: 1, BA: 1, BR: 1 }, false);
     tutte.sort(function (x, y) { return x.c - y.c; });
     function camm(o) { return o.tratti.reduce(function (s, t) { return s + (t.t === 'piedi' ? t.m : 0); }, 0); }
+    function linK(o) { return o.tratti.filter(function (t) { return t.t === 'kyma'; }).map(function (t) { return KM.p[t.p].l; }).join(','); }
+    tutte = tutte.filter(function (o, i) { return !tutte.slice(0, i).some(function (q) { return linK(q) && linK(q) === linK(o) && o.c - q.c < 5; }); }); // stesso bus Kyma, quasi stesso percorso: una scheda sola
     tutte = tutte.filter(function (o, i) { return i === 0 || (o.c <= tutte[0].c * 1.3 + 3 && camm(o) <= camm(tutte[0]) + 400 && (!aPiedi || o.c < aPiedi.c)); }).slice(0, 3); // alternative solo se sensate
     return { bus: tutte, piedi: aPiedi };
   }
 
   // ---------- strade, civici, luoghi, fermate ----------
-  var CENTRO = [40.4705, 17.2425], VIE = null, LUO = null, PUNTI = null, caricando = null;
+  var KM = null, CENTRO = [40.4705, 17.2425], VIE = null, LUO = null, PUNTI = null, caricando = null;
   function dec(a, i) { return [(a[i] + 4000000) / 1e5, (a[i + 1] + 1700000) / 1e5]; }
   function carica() {
     if (VIE || caricando) return caricando;
@@ -143,6 +170,7 @@
       VIE = j.v.map(function (v) { var p = []; for (var i = 0; i < v[1].length; i += 2) { var q = dec(v[1], i); p.push(q); PUNTI.push([q, v[0], v[2]]); } return { n: v[0], z: v[2], punti: p, civ: (v[3] || []).map(function (c) { return { n: c[0], p: dec(c, 1) }; }), w: parole(v[0]) }; });
       LUO = j.l.map(function (l) { return { n: l[0], et: l[1], p: dec(l, 2), z: l[4], w: parole(l[0]), we: parole(l[1] + ' ' + l[4]) }; });
     }).catch(function () { VIE = []; LUO = []; PUNTI = []; });
+    caricando = Promise.all([caricando, fetch('kyma.json?v=20261220').then(function (r) { return r.json(); }).then(leggiKyma).catch(function () { KM = null; })]);
     return caricando;
   }
   function norma(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -192,6 +220,16 @@
     });
     var visti = {}; return out.sort(function (a, b) { return b.s - a.s || a.n.length - b.n.length; }).filter(function (x) { var k = norma(x.n + x.sub); if (visti[k]) return false; return (visti[k] = 1); }).slice(0, 8);
   }
+  function leggiKyma(j) { // linee Kyma (open data GTFS): fermate, percorsi, fermate BRT a due passi
+    var f = j.f.map(function (x) { return { n: x[0], p: dec(x, 1), pas: [], brt: [] }; }), vicine = {};
+    var p = j.p.map(function (x, pi) {
+      var g = []; for (var i = 0; i < x[4].length; i += 2) g.push(dec(x[4], i));
+      var cg = cumula(g); x[2].forEach(function (s, i) { f[s].pas.push([pi, i]); });
+      return { l: x[0], verso: x[1], s: x[2], v: x[3], g: g, cum: x[3].map(function (v) { return cg[v]; }), corse: x[5] };
+    });
+    f.forEach(function (x, s) { Object.keys(D.f).forEach(function (id) { var d = dist(x.p, D.f[id].p); if (d <= KVICINO) { x.brt.push([id, d]); (vicine[id] = vicine[id] || []).push([s, d]); } }); });
+    KM = { f: f, p: p, vicine: vicine, fonte: j.fonte };
+  }
   function vicinoA(p) { // nome della strada più vicina a un punto
     var b = null, bd = 1e9; (PUNTI || []).forEach(function (x) { var d = dist(x[0], p); if (d < bd) { bd = d; b = x; } });
     return b && bd < 250 ? { n: b[1], z: b[2] } : null;
@@ -223,7 +261,7 @@
     '#perc .op h3{margin:0 0 6px;font:600 14px/1.3 var(--testo);color:var(--ink-2)}#perc .op h3 b{color:var(--ink)}' +
     '#perc ol{margin:0;padding:0;list-style:none}#perc ol li{position:relative;padding:5px 0 5px 26px;font-size:14.5px;line-height:1.35}#perc ol li:before{content:"";position:absolute;left:7px;top:7px;bottom:-7px;border-left:2px dotted var(--ink-2)}#perc ol li:last-child:before{display:none}' +
     '#perc ol li i{position:absolute;left:1px;top:7px;width:14px;height:14px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--ink-2)}#perc ol li.R i{background:#CC1417;box-shadow:none}#perc ol li.B i{background:var(--blu-chiaro);box-shadow:none}#perc ol li.RB i{background:linear-gradient(90deg,#CC1417 50%,#8ea0e6 50%);box-shadow:none}' +
-    '#perc ol li.R:before{border-left:3px solid #CC1417}#perc ol li.B:before,#perc ol li.RB:before{border-left:3px solid var(--blu-chiaro)}#perc ol small{display:block;color:var(--ink-2);font-size:12.5px}' +
+    '#perc ol li.K i{background:#f4f4f5;box-shadow:none}#perc ol li.K:before{border-left:3px solid #f4f4f5}#perc ol li.R:before{border-left:3px solid #CC1417}#perc ol li.B:before,#perc ol li.RB:before{border-left:3px solid var(--blu-chiaro)}#perc ol small{display:block;color:var(--ink-2);font-size:12.5px}' +
     '#perc .perc-f{display:inline;text-align:left;color:var(--ink);text-decoration:underline;text-decoration-color:var(--ink-2);text-underline-offset:2px;cursor:pointer;background:none;border:0;padding:0;font:inherit}' +
     '#perc .nota{margin:12px 0 0;font-size:12.5px;line-height:1.45;color:var(--ink-2)}#perc .nota b{color:var(--ink)}#perc .vuoto{margin:14px 0 0;font-size:14.5px;color:var(--ink-2)}#perc .vuoto b{color:var(--ink)}' +
     '#perc-tocca{position:fixed;z-index:2650;left:50%;top:calc(var(--bh) + 12px);transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:999px;background:rgba(11,11,12,.96);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.5);font:600 14.5px/1.2 var(--testo);white-space:nowrap}#perc-tocca button{border:0;border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 13px var(--testo);padding:8px 12px;cursor:pointer}' +
@@ -343,18 +381,25 @@
     var rf = t.k[0] === 'R' ? t.ferm : t.altra.ferm, bf = t.k[0] === 'B' ? t.ferm : t.altra.ferm;
     return (rf === bf ? f(rf) + ' con tutte e due' : f(rf) + ' con la Rossa, ' + bf + ' con la Blu') + (/^Tamburi/.test(D.f[t.da].q) ? '. Ai Tamburi la Rossa è più diretta: se arrivano insieme, prendi la Rossa' : '');
   }
+  function capoK(t) { return String(t).replace(/^PM - Cap\. Porto Merc\.$/, 'Porto Mercantile').replace(/^Osped\. Nord Cap\.$/, 'Ospedale Nord').replace(/^Cap\. /, '').replace(/\s*\(Capolinea\s*\)$/, '').replace(/ Capolinea$/, ''); }
+  function kyma(t, i, o) {
+    var p = KM.p[t.p], prima = o.tratti[i - 1], fm = t.i1 - t.i0, a = KM.f[p.s[t.i0]].n, b = KM.f[p.s[t.i1]].n;
+    var dove = prima && prima.t === 'bus' ? 'Scendi e, alla fermata Kyma <b>' + esc(a) + '</b>, prendi' : 'Alla fermata Kyma <b>' + esc(a) + '</b> prendi';
+    return '<li class="K"><i></i>' + dove + ' il <b>bus ' + esc(p.l) + '</b> verso ' + esc(capoK(p.verso)) + '<small>' + fm + ' fermat' + (fm === 1 ? 'a' : 'e') + ', ' + km(t.m) + ' · scendi a ' + esc(b) + ' · circa ' + p.corse + ' corse nei giorni feriali · linea di oggi: quando parte il BRT può cambiare</small></li>';
+  }
   function racconta(o, n) {
     var bus = o.tratti.filter(function (t) { return t.t === 'bus'; }), aPiedi = o.tratti.reduce(function (s, t) { return s + (t.t === 'piedi' ? t.m : 0); }, 0);
-    var nomi = bus.map(function (t) { return insieme(t) ? 'Rossa o Blu' : t.k[0] === 'R' ? 'Rossa' : 'Blu'; });
-    var h = '<div class="op' + (n === 0 ? ' on' : '') + '" data-n="' + n + '"><h3><span class="mappa-v">Mappa ↓</span><b>' + nomi.join(' → ') + '</b> · ' + (bus.length > 1 ? (bus.length - 1) + ' cambio' : 'senza cambi') + ' · a piedi ' + km(aPiedi * DEVIA) + '</h3><ol>';
+    var nomi = o.tratti.filter(function (t) { return t.t !== 'piedi'; }).map(function (t) { return t.t === 'kyma' ? 'bus ' + esc(KM.p[t.p].l) : insieme(t) ? 'Rossa o Blu' : t.k[0] === 'R' ? 'Rossa' : 'Blu'; });
+    var h = '<div class="op' + (n === 0 ? ' on' : '') + '" data-n="' + n + '"><h3><span class="mappa-v">Mappa ↓</span><b>' + nomi.join(' → ') + '</b> · ' + (nomi.length > 1 ? (nomi.length - 1) + (nomi.length > 2 ? ' cambi' : ' cambio') : 'senza cambi') + ' · a piedi ' + km(aPiedi * DEVIA) + '</h3><ol>';
     o.tratti.forEach(function (t, i) {
       if (t.t === 'piedi') {
         var ultimo = i === o.tratti.length - 1, lungo = t.m * DEVIA > LONTANO;
-        var dove = ultimo ? 'fino all\'arrivo' : i === 0 ? 'fino alla fermata ' + fer(t.f) : 'fino alla fermata ' + fer(t.f) + ' per cambiare';
+        var dopo = o.tratti[i + 1], dove = ultimo ? 'fino all\'arrivo' : dopo.t === 'kyma' ? 'fino alla fermata Kyma ' + esc(KM.f[KM.p[dopo.p].s[dopo.i0]].n) + (i ? ' per cambiare' : '') : i === 0 ? 'fino alla fermata ' + fer(t.f) : 'fino alla fermata BRT ' + fer(t.f) + ' per cambiare';
         h += '<li><i></i>A piedi ' + dove + '<small>circa ' + km(t.m * DEVIA) + ', ' + min(t.m) + (lungo ? (ultimo ? ' · il BRT non arriva più vicino' : ' · il BRT non arriva più vicino di così') : '') + '</small></li>';
-      } else {
-        var aTerra = i === 0 || o.tratti[i - 1].t === 'piedi';
-        h += '<li class="' + (insieme(t) ? 'RB' : t.k[0]) + '"><i></i>' + (aTerra ? 'Sali alla fermata ' + fer(t.da) : 'Scendi e cambia: alla stessa fermata, ' + fer(t.da) + ', sali') + ' sulla ' + linea(t) + '<small>' + dettaglio(t) + ' · scendi a ' + fer(t.a) + '</small></li>';
+      } else if (t.t === 'kyma') h += kyma(t, i, o);
+      else {
+        var aTerra = i === 0 || o.tratti[i - 1].t !== 'bus';
+        h += '<li class="' + (insieme(t) ? 'RB' : t.k[0]) + '"><i></i>' + (aTerra ? (i && o.tratti[i - 1].t === 'kyma' ? 'Scendi e sali alla fermata BRT ' : 'Sali alla fermata ') + fer(t.da) : 'Scendi e cambia: alla stessa fermata, ' + fer(t.da) + ', sali') + ' sulla ' + linea(t) + '<small>' + dettaglio(t) + ' · scendi a ' + fer(t.a) + '</small></li>';
       }
     });
     return h + '</ol></div>';
@@ -370,6 +415,7 @@
     o.tratti.forEach(function (t) {
       tutti = tutti.concat(t.geo);
       if (t.t === 'piedi') L.polyline(t.geo, { className: 'perc-l', color: '#f4f4f5', weight: 4, opacity: 1, dashArray: '2 8', lineCap: 'round', interactive: false }).addTo(strato);
+      else if (t.t === 'kyma') { L.polyline(t.geo, { className: 'perc-l', color: '#0b0b0c', weight: 10, opacity: 1, interactive: false }).addTo(strato); L.polyline(t.geo, { className: 'perc-l', color: '#f4f4f5', weight: 5, opacity: 1, interactive: false }).addTo(strato); }
       else { L.polyline(t.geo, { className: 'perc-l', color: '#f4f4f5', weight: 13, opacity: 1, interactive: false }).addTo(strato); L.polyline(t.geo, { className: 'perc-l', color: t.k[0] === 'R' || insieme(t) ? '#ef3b3d' : '#8ea0e6', weight: 8, opacity: 1, interactive: false }).addTo(strato); if (insieme(t)) L.polyline(t.geo, { className: 'perc-l', color: '#8ea0e6', weight: 8, opacity: 1, dashArray: '10 10', lineCap: 'butt', interactive: false }).addTo(strato); }
     });
     marcatore(o.tratti[0].geo[0], 'A', 'da'); marcatore(o.tratti[o.tratti.length - 1].geo.slice(-1)[0], 'B', 'a');
@@ -377,7 +423,17 @@
     if (!largo.matches && innerHeight - r.bottom < 260) return; // da telefono, con il pannello lungo si inquadra quando si tocca «Mappa ↓»
     var pad = largo.matches ? { tl: [r.right + 30, 40], br: [70, 40] } : { tl: [30, r.bottom - top + 20], br: [30, 30] };
     if (typeof allarga === 'function') allarga();
-    map.fitBounds(L.latLngBounds(tutti), { paddingTopLeft: pad.tl, paddingBottomRight: pad.br, maxZoom: 16.5 });
+    map.fitBounds(L.latLngBounds(tutti), { paddingTopLeft: pad.tl, paddingBottomRight: pad.br, maxZoom: 16.5, animate: false });
+    // con la mappa ruotata i confini in lat/lon non bastano: si controlla sullo schermo e si corregge
+    for (var giro = 0; giro < 3; giro++) {
+      var sz = map.getSize(), q = tutti.map(function (x) { return map.latLngToContainerPoint(x); });
+      var x0 = Math.min.apply(null, q.map(function (v) { return v.x; })), x1 = Math.max.apply(null, q.map(function (v) { return v.x; }));
+      var y0 = Math.min.apply(null, q.map(function (v) { return v.y; })), y1 = Math.max.apply(null, q.map(function (v) { return v.y; }));
+      var W = sz.x - pad.tl[0] - pad.br[0], H = sz.y - pad.tl[1] - pad.br[1], sc = Math.max((x1 - x0) / W, (y1 - y0) / H);
+      if (sc > 1.02) { map.setZoom(Math.min(16.5, map.getZoom() - Math.log2(sc)), { animate: false }); continue; }
+      var dx = (x0 + x1) / 2 - (pad.tl[0] + W / 2), dy = (y0 + y1) / 2 - (pad.tl[1] + H / 2);
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) map.panBy([dx, dy], { animate: false }); else break;
+    }
   }
   function calcola() {
     var ris = P.querySelector('.ris'); P.classList.remove('mini');
@@ -393,7 +449,7 @@
     else if (vie.length) h += '<p class="nota">' + vie.map(function (c) { return esc(scelti[c].n); }).join(' e ') + (vie.length > 1 ? ' sono lunghe' : ' è lunga') + ': prendiamo il punto più comodo. Se sei altrove, scrivi il civico, tocca la mappa o trascina ' + vie.map(function (c) { return c === 'da' ? 'A' : 'B'; }).join(' e ') + '.</p>';
     if (pm >= 60) x.bus.forEach(function (o, n) { h += racconta(o, n); });
     if (!piediMeglio && x.piedi && pm >= 60) h += '<p class="nota">Tutto a piedi: circa ' + km(pm * DEVIA) + ', ' + min(pm) + '.</p>';
-    h += '<p class="nota"><b>È una simulazione</b> sulle fermate rilevate da Postilva, non un servizio del Comune né del gestore: il BRT non è ancora partito e orari e frequenze non sono pubblicati, quindi non diamo i tempi del bus. Per scegliere contiamo il bus a circa 18 km/h, 8 minuti di attesa a ogni salita e qualche minuto in più per ogni cambio: sono ipotesi nostre. A piedi: linea d\'aria più un terzo, a passo normale. Ai Tamburi la Blu gira per le strade interne: lì la contiamo più lenta della Rossa. Quale capolinea dei Tamburi serva Lama e quale la Salinella non lo sappiamo. Tocca la mappa per scegliere un punto preciso, o trascina A e B.</p>';
+    h += '<p class="nota"><b>È una simulazione</b> sulle fermate rilevate da Postilva, non un servizio del Comune né del gestore: il BRT non è ancora partito e orari e frequenze non sono pubblicati, quindi non diamo i tempi del bus. Per scegliere contiamo il bus a circa 18 km/h, 8 minuti di attesa a ogni salita e qualche minuto in più per ogni cambio: sono ipotesi nostre. A piedi: linea d\'aria più un terzo, a passo normale. Ai Tamburi la Blu gira per le strade interne: lì la contiamo più lenta della Rossa. Quale capolinea dei Tamburi serva Lama e quale la Salinella non lo sappiamo.' + (KM ? ' Da lontano, per arrivare al BRT e per l\'ultimo tratto, proponiamo i bus Kyma di oggi (open data di Kyma Mobilità, dicembre 2026), contati a 15 km/h con un\'attesa pari a metà dell\'intervallo medio fra due corse feriali: quando partirà il BRT la rete dei bus verrà riorganizzata e queste linee possono cambiare.' : '') + ' Tocca la mappa per scegliere un punto preciso, o trascina A e B.</p>';
     ris.innerHTML = h; ris.scrollTop = 0;
     disegna(pm < 60 ? null : x.bus[0] || x.piedi);
   }

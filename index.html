@@ -617,7 +617,7 @@ a.tit{color:inherit;text-decoration:none;cursor:pointer} a.tit:hover{opacity:.85
 <li><b>Le fermate segnalate</b> da chi ci legge, e che non abbiamo ancora visto, sono sulla mappa e sullo schema tratteggiate, con il punto di domanda. Diventano fermate vere solo dopo la foto.</li>
 <li><b>I nomi delle fermate sono nostri:</b> la strada dove sta la fermata e la traversa più vicina, presa dalla cartografia di OpenStreetMap. Nessuna fermata aveva una palina con il nome.</li>
 <li><b>La linea e il senso di marcia</b> di ogni fermata sono una nostra deduzione, dal lato della strada e dal tracciato. Dove le pensiline sono due, quale foto è l'andata e quale il ritorno lo ha indicato chi le ha scattate.</li>
-<li><b>«Come ci arrivo?»</b> è una simulazione fatta da noi sulle fermate di questa mappa: dal punto di partenza si va a piedi fino al BRT, anche se è lontano, e poi si cerca il percorso con meno strada a piedi, meno attese e meno cambi. Contiamo il bus a circa 18 km/h, 8 minuti di attesa a ogni salita e qualche minuto in più per ogni cambio; ai Tamburi la Blu, che gira per le strade interne, la contiamo più lenta della Rossa. Sono ipotesi nostre, non orari: per questo i tempi del bus non li scriviamo. Strade, numeri civici, luoghi e quartieri vengono da OpenStreetMap: i civici che lì mancano non li troviamo, e in quel caso si tocca il punto sulla mappa.</li>
+<li><b>«Come ci arrivo?»</b> è una simulazione fatta da noi sulle fermate di questa mappa: dal punto di partenza si va a piedi fino al BRT, anche se è lontano, e poi si cerca il percorso con meno strada a piedi, meno attese e meno cambi. Contiamo il bus a circa 18 km/h, 8 minuti di attesa a ogni salita e qualche minuto in più per ogni cambio; ai Tamburi la Blu, che gira per le strade interne, la contiamo più lenta della Rossa. Sono ipotesi nostre, non orari: per questo i tempi del bus non li scriviamo. Strade, numeri civici, luoghi e quartieri vengono da OpenStreetMap: i civici che lì mancano non li troviamo, e in quel caso si tocca il punto sulla mappa. Da lontano, per arrivare al BRT e per l'ultimo tratto, proponiamo anche i bus Kyma di oggi: linee e fermate vengono dagli <a href="https://www.kymamobilita.it/open-data/" target="_blank" rel="noopener">open data di Kyma Mobilità</a> (versione del 3 dicembre 2026), senza orari. Li contiamo a 15 km/h, con un'attesa pari a metà dell'intervallo medio fra due corse nei giorni feriali, e li usiamo solo per avvicinarsi: il percorso passa sempre dal BRT. Quando partirà il BRT la rete dei bus verrà riorganizzata e queste linee possono cambiare.</li>
 <li><b>Può mancare qualcosa.</b> Le fermate non ancora costruite, o che non abbiamo visto, qui non ci sono.</li>
 </ul>
 <h2 class="t">Cosa non è</h2>
@@ -1021,6 +1021,6 @@ document.addEventListener('click', function (e) { var b = e.target.closest('.seg
   else if (b.hasAttribute('data-dub')) { var d = DUB[+b.getAttribute('data-dub')]; segnala(d.s + ', ' + d.t + ' (segnalata)', 'Ho una foto più recente'); }
   else segnala(''); });
 </script>
-<script src="percorso.js?v=20261220c"></script>
+<script src="percorso.js?v=20261220d"></script>
 </body>
 </html>
