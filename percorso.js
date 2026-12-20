@@ -248,10 +248,10 @@
   function dec(a, i) { return [(a[i] + 4000000) / 1e5, (a[i + 1] + 1700000) / 1e5]; }
   function carica() {
     if (VIE || caricando) return caricando;
-    caricando = fetch('cerca.json?v=20261220c').then(function (r) { return r.json(); }).then(function (j) {
+    caricando = fetch('cerca.json?v=20261220d').then(function (r) { return r.json(); }).then(function (j) {
       PUNTI = [];
       VIE = j.v.map(function (v) { var p = []; for (var i = 0; i < v[1].length; i += 2) { var q = dec(v[1], i); p.push(q); PUNTI.push([q, v[0], v[2]]); } return { n: v[0], z: v[2], punti: p, civ: leggiCivici(v[3]), w: parole(v[0] + ' ' + (v[4] || '')) }; });
-      LUO = j.l.map(function (l) { return { n: l[0], et: l[1], p: dec(l, 2), z: l[4], w: parole(l[0]), we: parole(l[1] + ' ' + l[4]) }; });
+      LUO = j.l.map(function (l) { return { n: l[0], et: l[1], p: dec(l, 2), z: l[4], ov: l[5], w: parole(l[0]), we: parole(l[1] + ' ' + l[4]) }; });
     }).catch(function () { VIE = []; LUO = []; PUNTI = []; });
     caricando = Promise.all([caricando, fetch('piedi.json?v=20261220').then(function (r) { return r.json(); }).then(leggiPiedi).catch(function () { G = null; }), fetch('kyma.json?v=20261220').then(function (r) { return r.json(); }).then(leggiKyma).catch(function () { KM = null; })]);
     return caricando;
@@ -305,7 +305,7 @@
       else if (c) out.push({ tipo: 'civico', n: v.n + ' ' + c.n, sub: 'Il ' + q.civ + ' non c\'è nell\'archivio: il più vicino · ' + v.z, punti: [c.p], s: s + 1.2 });
       else out.push({ tipo: 'via', n: v.n, sub: (q.civ ? 'Strada (il civico ' + q.civ + ' non è sulla mappa)' : 'Strada') + ' · ' + v.z, punti: v.punti, civMancante: q.civ, s: s + .3 });
     });
-    (LUO || []).forEach(function (l) { var s = punteggio(q.w, l.w, l.we); if (s && q.tipo) s -= .8; if (s && q.w.some(function (p) { return l.we.indexOf(p) >= 0; })) s += 1; if (s) s -= dist(l.p, CENTRO) / 20000; if (s) out.push({ tipo: 'luogo', n: l.n, sub: l.et.charAt(0).toUpperCase() + l.et.slice(1) + ' · ' + l.z, punti: [l.p], s: s + (l.et === 'quartiere' ? .5 : 0) }); });
+    (LUO || []).forEach(function (l) { var s = punteggio(q.w, l.w, l.we); if (s && q.tipo) s -= .8; if (s && q.w.some(function (p) { return l.we.indexOf(p) >= 0; })) s += 1; if (s) s -= dist(l.p, CENTRO) / 20000 + (l.ov ? .6 : 0); if (s) out.push({ tipo: 'luogo', n: l.n, sub: l.et.charAt(0).toUpperCase() + l.et.slice(1) + ' · ' + l.z, punti: [l.p], s: s + (l.et === 'quartiere' ? 1.5 : 0) }); });
     var gia = {}; Object.keys(D.f).forEach(function (id) {
       var f = D.f[id], s = punteggio(q.w, parole(nomeF(id)), parole(f.q + ' fermata brt')); if (!s) return; var t = norma(nomeF(id));
       if (gia[t]) { gia[t].punti.push(f.p); return; }
