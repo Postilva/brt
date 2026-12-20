@@ -269,6 +269,7 @@
     function camm(o) { return o.tratti.reduce(function (s, t) { return s + (t.t === 'piedi' ? t.m : 0); }, 0); }
     function linK(o) { return o.tratti.filter(function (t) { return t.t === 'kyma'; }).map(function (t) { return KM.p[t.p].l; }).join(','); }
     tutte = tutte.filter(function (o, i) { return !tutte.slice(0, i).some(function (q) { return linK(q) && linK(q) === linK(o) && o.c - q.c < 5; }); }); // stesso bus Kyma, quasi stesso percorso: una scheda sola
+    if (aPiedi) tutte = tutte.filter(function (o) { return camm(o) < camm(aPiedi); }); // un bus che fa camminare quanto andare a piedi non è una soluzione
     tutte = tutte.filter(function (o, i) { return i === 0 || (o.c <= tutte[0].c * 1.3 + 3 && camm(o) <= camm(tutte[0]) + 400 && (!aPiedi || o.c < aPiedi.c)); }).slice(0, 3); // alternative solo se sensate
     return { bus: tutte, piedi: aPiedi };
   }
@@ -312,7 +313,8 @@
     var tot = 0, usate = {};
     for (var i = 0; i < q.length; i++) {
       var p = q[i], best = 0, bj = -1, ultima = i === q.length - 1;
-      w.forEach(function (x, j) { if (usate[j]) return; var s = x === p ? 3 : x.indexOf(p) === 0 ? (ultima || p.length > 3 ? 2 : 1.2) : p.length >= 5 && (lev1(p, x) || lev1(p, x.slice(0, p.length))) ? 1 : 0; if (s > best) { best = s; bj = j; } });
+      var p2 = p === 'san' ? 's' : p === 'santissimi' ? 'ss' : null; // «s» nei nomi («S.r.l.», «Barney's») non è sempre «san»
+      w.forEach(function (x, j) { if (usate[j]) return; var s = x === p || x === p2 ? 3 : x.indexOf(p) === 0 ? (ultima || p.length > 3 ? 2 : 1.2) : p.length >= 5 && (lev1(p, x) || lev1(p, x.slice(0, p.length))) ? 1 : 0; if (s > best) { best = s; bj = j; } });
       if (!best && extra) extra.forEach(function (x) { if (!best && (x === p || (p.length > 2 && x.indexOf(p) === 0))) best = .8; });
       if (!best) return 0; if (bj >= 0) usate[bj] = 1; tot += best;
     }
@@ -491,7 +493,7 @@
     inp.addEventListener('keydown', function (e) {
       var li = ul.querySelectorAll('li[data-i]');
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); su = Math.max(0, Math.min(li.length - 1, su + (e.key === 'ArrowDown' ? 1 : -1))); li.forEach(function (x, i) { x.classList.toggle('su', i === su); }); }
-      else if (e.key === 'Enter') { e.preventDefault(); var v = voci[su >= 0 ? su : 0]; if (v && inp.value.trim()) prendi(v); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (/\d/.test(inp.value) && !civiciPronti && caricaCivici && su < 0) { caricaCivici.then(function () { mostra(); if (voci[0]) prendi(voci[0]); }); return; } var v = voci[su >= 0 ? su : 0]; if (v && su < 0 && (v.tipo === 'mappa' || v.tipo === 'svuota' || v.tipo === 'pos')) return; if (v && inp.value.trim()) prendi(v); }
       else if (e.key === 'Escape') ul.hidden = true;
     });
     ul.addEventListener('mousedown', function (e) { e.preventDefault(); });
@@ -595,7 +597,7 @@
     var pm = x.piedi ? x.piedi.tratti.reduce(function (s, t) { return s + t.m; }, 0) : 1e6; // senza strada a piedi: non è «lo stesso punto»
     var piediMeglio = x.piedi && (!x.bus.length || x.piedi.c <= x.bus[0].c);
     if (pm < 60) h += '<p class="vuoto">Partenza e arrivo sono praticamente nello stesso punto.</p>';
-    else if (piediMeglio) h += '<p class="vuoto"><b>Qui conviene andare a piedi</b>: circa ' + km(pm * DEVIA) + ', ' + min(pm) + '. Con il BRT:</p>';
+    else if (piediMeglio) h += '<p class="vuoto"><b>Qui conviene andare a piedi</b>: circa ' + km(pm * DEVIA) + ', ' + min(pm) + '. ' + (x.bus.length ? 'Con il BRT:' : 'Il BRT qui non aiuta: per prenderlo cammineresti di più.') + '</p>';
     var civ = ['da', 'a'].filter(function (c) { return scelti[c].civMancante; }), vie = ['da', 'a'].filter(function (c) { return scelti[c].tipo === 'via' && !scelti[c].civMancante && scelti[c].punti.length > 5; });
     if (civ.length) h += '<p class="nota">Il numero civico ' + civ.map(function (c) { return scelti[c].civMancante; }).join(' e ') + ' non è sulla nostra mappa: partiamo dal punto più comodo della strada. Per essere precisi usa «Scegli sulla mappa», o trascina A e B.</p>';
     else if (vie.length) h += '<p class="nota">' + vie.map(function (c) { return esc(scelti[c].n); }).join(' e ') + (vie.length > 1 ? ' sono lunghe' : ' è lunga') + ': prendiamo il punto più comodo. Se sei altrove, scrivi il civico, usa «Scegli sulla mappa» o trascina ' + vie.map(function (c) { return c === 'da' ? 'A' : 'B'; }).join(' e ') + '.</p>';
