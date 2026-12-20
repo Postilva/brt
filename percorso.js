@@ -293,8 +293,9 @@
     if (!best || best.d > 1020) return null; if (best.d === 0 && /^\d+$/.test(q)) return { n: best.x.n, p: best.x.p, esatto: true };
     return { n: best.x.n, p: best.x.p };
   }
-  function trova(testo) {
-    var q = domanda(testo), out = []; if (!q.w.length || q.w.join('').length < 2) return [];
+  function trova(testo, senzaCivico) {
+    var q = domanda(senzaCivico ? testo + ' ,' : testo), out = [];
+    if (senzaCivico) { q.civ = null; q.w = norma(testo).split(' ').filter(function (x) { return x && !VUOTE[x]; }).map(function (x) { return ABBR[x] || x; }); } if (!q.w.length || q.w.join('').length < 2) return q.civ && !senzaCivico ? trova(testo, true) : [];
     (VIE || []).forEach(function (v) {
       var s = punteggio(q.w, v.w, null); if (!s) return;
       if (q.tipo) s += norma(v.n).split(' ')[0] === q.tipo ? 2 : -.5; // «corso Italia» prima di «piazza Italia»
@@ -310,6 +311,7 @@
       if (gia[t]) { gia[t].punti.push(f.p); return; }
       out.push(gia[t] = { tipo: 'fermata', n: nomeF(id), sub: 'Fermata BRT · ' + lineeF(id) + ' · ' + f.q, punti: [f.p], s: s - .2 });
     });
+    if (q.civ && !senzaCivico && !out.some(function (x) { return x.tipo !== 'via'; })) { var o2 = trova(testo, true); if (o2.length) return o2; } // «Strada 104»: il numero fa parte del nome
     var visti = {}; return out.sort(function (a, b) { return b.s - a.s || a.n.length - b.n.length; }).filter(function (x) { var k = norma(x.n + x.sub); if (visti[k]) return false; return (visti[k] = 1); }).slice(0, 8);
   }
   function leggiCivici(c) { // «n dlat dlon;…», differenze dal civico prima (ANNCSU e OpenStreetMap)
