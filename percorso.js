@@ -328,13 +328,20 @@
     if (k === 'RA') return 'verso Cimino'; if (k === 'RR') return 'verso Paolo VI'; if (k === 'BR') return 'verso i Tamburi';
     return (D.f[a].da || '').replace('verso Cimino e ', 'verso ') || 'verso Lama';
   }
-  function insieme(t) { return t.altra && t.altra.m - t.m <= 150; } // le due linee fanno la stessa strada fra le due fermate
+  // Se fra le due fermate passano tutte e due le linee nello stesso senso, è una sola soluzione: «Rossa o Blu, la prima che passa».
+  // Niente confronti in metri: le differenze vengono dal nostro disegno dei tracciati, non da dati veri (Antonio, 20/12/2026: «che senso ha»).
+  function insieme(t) { return !!(t.altra && t.altra.ferm <= t.ferm * 2 + 3); }
   function linea(t) {
-    var n = t.k[0] === 'R' ? 'Rossa' : 'Blu', o = t.k[0] === 'R' ? 'Blu' : 'Rossa';
-    if (insieme(t)) return '<b>Rossa o Blu</b>, la prima che passa: fra queste due fermate fanno la stessa strada';
-    var s = '<b>Linea ' + n + '</b> ' + verso(t.k, t.a);
-    if (t.altra) s += '<small>Passa anche la ' + o + ', ma fa ' + km(t.altra.m - t.m) + ' in più' + (t.altra.ferm > t.ferm ? ' e ' + (t.altra.ferm - t.ferm) + ' fermat' + (t.altra.ferm - t.ferm === 1 ? 'a' : 'e') + ' in più' : '') + ': meglio la ' + n + '.</small>';
-    return s;
+    var n = t.k[0] === 'R' ? 'Rossa' : 'Blu';
+    if (!insieme(t)) return '<b>Linea ' + n + '</b> ' + verso(t.k, t.a);
+    var r = t.k[0] === 'R' ? t : { k: t.k2, ferm: t.altra.ferm }, b = t.k[0] === 'B' ? t : { k: t.k2, ferm: t.altra.ferm };
+    return '<b>Rossa</b> (' + verso(r.k, t.a) + ') <b>o Blu</b> (' + verso(b.k, t.a) + '), la prima che passa';
+  }
+  function dettaglio(t) {
+    var f = function (x) { return x + ' fermat' + (x === 1 ? 'a' : 'e'); };
+    if (!insieme(t)) return f(t.ferm) + ', ' + km(t.m);
+    var rf = t.k[0] === 'R' ? t.ferm : t.altra.ferm, bf = t.k[0] === 'B' ? t.ferm : t.altra.ferm;
+    return (rf === bf ? f(rf) + ' con tutte e due' : f(rf) + ' con la Rossa, ' + bf + ' con la Blu') + (/^Tamburi/.test(D.f[t.da].q) ? '. Ai Tamburi la Rossa è più diretta: se arrivano insieme, prendi la Rossa' : '');
   }
   function racconta(o, n) {
     var bus = o.tratti.filter(function (t) { return t.t === 'bus'; }), aPiedi = o.tratti.reduce(function (s, t) { return s + (t.t === 'piedi' ? t.m : 0); }, 0);
@@ -347,7 +354,7 @@
         h += '<li><i></i>A piedi ' + dove + '<small>circa ' + km(t.m * DEVIA) + ', ' + min(t.m) + (lungo ? (ultimo ? ' · il BRT non arriva più vicino' : ' · il BRT non arriva più vicino di così') : '') + '</small></li>';
       } else {
         var aTerra = i === 0 || o.tratti[i - 1].t === 'piedi';
-        h += '<li class="' + (insieme(t) ? 'RB' : t.k[0]) + '"><i></i>' + (aTerra ? 'Sali alla fermata ' + fer(t.da) : 'Scendi e cambia: alla stessa fermata, ' + fer(t.da) + ', sali') + ' sulla ' + linea(t) + '<small>' + t.ferm + ' fermat' + (t.ferm === 1 ? 'a' : 'e') + ', ' + km(t.m) + ' · scendi a ' + fer(t.a) + '</small></li>';
+        h += '<li class="' + (insieme(t) ? 'RB' : t.k[0]) + '"><i></i>' + (aTerra ? 'Sali alla fermata ' + fer(t.da) : 'Scendi e cambia: alla stessa fermata, ' + fer(t.da) + ', sali') + ' sulla ' + linea(t) + '<small>' + dettaglio(t) + ' · scendi a ' + fer(t.a) + '</small></li>';
       }
     });
     return h + '</ol></div>';
@@ -363,10 +370,11 @@
     o.tratti.forEach(function (t) {
       tutti = tutti.concat(t.geo);
       if (t.t === 'piedi') L.polyline(t.geo, { className: 'perc-l', color: '#f4f4f5', weight: 4, opacity: 1, dashArray: '2 8', lineCap: 'round', interactive: false }).addTo(strato);
-      else { L.polyline(t.geo, { className: 'perc-l', color: '#f4f4f5', weight: 13, opacity: 1, interactive: false }).addTo(strato); L.polyline(t.geo, { className: 'perc-l', color: t.k[0] === 'R' ? '#ef3b3d' : '#8ea0e6', weight: 8, opacity: 1, interactive: false }).addTo(strato); }
+      else { L.polyline(t.geo, { className: 'perc-l', color: '#f4f4f5', weight: 13, opacity: 1, interactive: false }).addTo(strato); L.polyline(t.geo, { className: 'perc-l', color: t.k[0] === 'R' || insieme(t) ? '#ef3b3d' : '#8ea0e6', weight: 8, opacity: 1, interactive: false }).addTo(strato); if (insieme(t)) L.polyline(t.geo, { className: 'perc-l', color: '#8ea0e6', weight: 8, opacity: 1, dashArray: '10 10', lineCap: 'butt', interactive: false }).addTo(strato); }
     });
     marcatore(o.tratti[0].geo[0], 'A', 'da'); marcatore(o.tratti[o.tratti.length - 1].geo.slice(-1)[0], 'B', 'a');
     var r = P.getBoundingClientRect(), top = el('mappa').getBoundingClientRect().top;
+    if (!largo.matches && innerHeight - r.bottom < 260) return; // da telefono, con il pannello lungo si inquadra quando si tocca «Mappa ↓»
     var pad = largo.matches ? { tl: [r.right + 30, 40], br: [70, 40] } : { tl: [30, r.bottom - top + 20], br: [30, 30] };
     if (typeof allarga === 'function') allarga();
     map.fitBounds(L.latLngBounds(tutti), { paddingTopLeft: pad.tl, paddingBottomRight: pad.br, maxZoom: 16.5 });
