@@ -54,14 +54,25 @@
   function leggiPiedi(j) {
     var n = j.n.length / 2, la = new Float64Array(n), lo = new Float64Array(n), adj = []; for (var i = 0; i < n; i++) { la[i] = (j.n[2 * i] + 4000000) / 1e5; lo[i] = (j.n[2 * i + 1] + 1700000) / 1e5; adj.push([]); }
     var E = j.e.map(function (x, k) {
-      var g = [[la[x[0]], lo[x[0]]]], px = j.n[2 * x[0]] + 4000000, py = j.n[2 * x[0] + 1] + 1700000, d = x[4] || [];
+      var g = [[la[x[0]], lo[x[0]]]], px = j.n[2 * x[0]] + 4000000, py = j.n[2 * x[0] + 1] + 1700000, d = x[3] || [];
       for (var i = 0; i < d.length; i += 2) { px += d[i]; py += d[i + 1]; g.push([px / 1e5, py / 1e5]); }
       g.push([la[x[1]], lo[x[1]]]); var cum = cumula(g);
       adj[x[0]].push(k); adj[x[1]].push(k);
-      return { a: x[0], b: x[1], g: g, cum: cum, L: cum[cum.length - 1], f: x[3] ? 1.6 : 1 }; // le statali (trunk) costano di più a piedi
+      return { a: x[0], b: x[1], g: g, cum: cum, L: cum[cum.length - 1], f: 1 }; // statali e strade vietate ai pedoni non ci sono proprio (Antonio, 20/12/2026)
     });
     var celle = {}; E.forEach(function (e, k) { var visto = {}; e.g.forEach(function (p) { var c = Math.floor(p[0] / .003) + ':' + Math.floor(p[1] / .004); if (!visto[c]) { visto[c] = 1; (celle[c] = celle[c] || []).push(k); } }); });
-    G = { E: E, adj: adj, n: n, celle: celle, cache: {} };
+    // barriere: costa, acqua, binari. Un tratto fuori strada (dal punto alla strada) non le può attraversare: «non si può nuotare»
+    var bar = {}; [j.b || [], j.r || []].forEach(function (lista, tipo) { lista.forEach(function (f) {
+      var px = 0, py = 0, prima = null;
+      for (var i = 0; i < f.length; i += 2) { px += f[i]; py += f[i + 1]; var p = dec([px, py], 0); if (prima) { var sg = [prima, p], i0 = Math.floor(Math.min(prima[0], p[0]) / .003), i1 = Math.floor(Math.max(prima[0], p[0]) / .003), j0 = Math.floor(Math.min(prima[1], p[1]) / .004), j1 = Math.floor(Math.max(prima[1], p[1]) / .004); for (var a = i0; a <= i1; a++) for (var b = j0; b <= j1; b++) (bar[a + ':' + b] = bar[a + ':' + b] || []).push(sg); sg.t = tipo; } prima = p; }
+    }); });
+    G = { E: E, adj: adj, n: n, celle: celle, cache: {}, bar: bar };
+  }
+  function incrocia(a, b, c, d) { var A = xy(a), B = xy(b), C = xy(c), E = xy(d); function o(p, q, r) { return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); } return o(A, B, C) * o(A, B, E) < 0 && o(C, E, A) * o(C, E, B) < 0; }
+  function sbarrato(p, q) { // fra p e q c'è acqua o ci sono binari?
+    var i0 = Math.floor(Math.min(p[0], q[0]) / .003), i1 = Math.floor(Math.max(p[0], q[0]) / .003), j0 = Math.floor(Math.min(p[1], q[1]) / .004), j1 = Math.floor(Math.max(p[1], q[1]) / .004), r = 0;
+    for (var a = i0; a <= i1; a++) for (var b = j0; b <= j1; b++) { var l = G.bar[a + ':' + b]; if (l) for (var k = 0; k < l.length; k++) if (incrocia(p, q, l[k][0], l[k][1])) { if (!l[k].t) return 2; r = 1; } }
+    return r; // 2 = acqua, 1 = binari, 0 = libero
   }
   function aggancia(p) { // le strade più vicine al punto (tratto e posizione lungo il tratto): non solo la prima, che può stare dalla parte sbagliata (binari, cortili)
     var i0 = Math.floor(p[0] / .003), j0 = Math.floor(p[1] / .004), tutti = [], visti = {}, best = 1e9;
@@ -70,12 +81,21 @@
         if (Math.max(Math.abs(i - i0), Math.abs(j - j0)) !== r) continue;
         (G.celle[i + ':' + j] || []).forEach(function (k) { if (visti[k]) return; visti[k] = 1; var e = G.E[k], x = proietta(e.g, e.cum, p); tutti.push({ k: k, d: x[0], o: x[1], p: p }); if (x[0] < best) best = x[0]; });
       }
-    var su = tutti.filter(function (x) { return x.d <= best + 90; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 8);
+    tutti.sort(function (a, b) { return a.d - b.d; });
+    var su = [], oltre = 0, fraIBinari = false; // se anche la strada più vicina è oltre un binario, il punto è dentro la stazione: lì i binari non contano
+    for (var t = 0; t < tutti.length && su.length < 8; t++) {
+      var x = tutti[t]; if (su.length && x.d > su[0].d + 90) break;
+      var e = G.E[x.k]; x.q = pezzo(e.g, e.cum, x.o, x.o)[0];
+      var sb = x.d > 12 ? sbarrato(p, x.q) : 0; if (t === 0 && sb === 1) fraIBinari = true;
+      if (sb === 2 || (sb === 1 && !fraIBinari)) { oltre++; if (oltre > 25) break; continue; } // dall'altra parte dell'acqua o dei binari
+      su.push(x);
+    }
+    if (!su.length && tutti.length) su = [tutti[0]]; // punto in mezzo al mare o ai binari: la strada più vicina, comunque
     return su.length ? su : null;
   }
-  function onda(punti, limite) { // distanze a piedi da uno o più punti verso tutti gli incroci (Dijkstra)
+  function onda(punti, limite, usaEgetta) { // distanze a piedi da uno o più punti verso tutti gli incroci (Dijkstra)
     var key = punti.map(function (p) { return p[0].toFixed(5) + ',' + p[1].toFixed(5); }).join(';') + '|' + (limite || 0);
-    if (G.cache[key]) return G.cache[key];
+    if (!usaEgetta && G.cache[key]) return G.cache[key];
     if (Object.keys(G.cache).length > 30) G.cache = {};
     var dist = new Float64Array(G.n).fill(Infinity), viaE = new Int32Array(G.n).fill(-1), seme = new Int32Array(G.n).fill(-1), h = [], ag = punti.map(aggancia);
     function push(c, v) { h.push([c, v]); var i = h.length - 1, x = h[i]; while (i) { var p = (i - 1) >> 1; if (h[p][0] <= c) break; h[i] = h[p]; i = p; } h[i] = x; }
@@ -87,7 +107,7 @@
       G.adj[v].forEach(function (k) { var e = G.E[k], w = e.a === v ? e.b : e.a, c = t[0] + e.L * e.f; if (c < dist[w]) { dist[w] = c; viaE[w] = k; seme[w] = seme[v]; push(c, w); } });
     }
     var o = { dist: dist, viaE: viaE, seme: seme, ag: ag, punti: semi.map(function (z) { return punti[z[1]]; }) };
-    G.cache[key] = o; return o;
+    if (!usaEgetta) G.cache[key] = o; return o;
   }
   function strada(o, p, ap) { // strada a piedi dall'onda o fino al punto p: { m, da, geo }
     var l = ap || aggancia(p); if (!l) return null;
@@ -159,6 +179,16 @@
     var oDa = G && onda(da.punti), oA = G && onda(a.punti), agF = G && (G.agF = G.agF || {});
     function ag(id) { return agF[id] || (agF[id] = aggancia(D.f[id].p)); }
     function agK(s) { return KM.f[s].ag || (KM.f[s].ag = aggancia(KM.f[s].p)); }
+    // fra due fermate si va per le strade, non in linea d'aria: distanze calcolate una volta e tenute
+    function vicineAPiedi(chiave, p, bersagli) { // bersagli: [[id, punto, aggancio]] → [[id, metri di strada]]
+      var cc = G.tra = G.tra || {}; if (cc[chiave]) return cc[chiave];
+      var o = onda([p], 1200, true), out = [];
+      bersagli.forEach(function (b) { var x = strada(o, b[1], b[2]); if (x && isFinite(x.c) && x.c <= 700) out.push([b[0], x.c]); });
+      return (cc[chiave] = out);
+    }
+    function cambi(id) { var p = D.f[id].p, l = []; ids.forEach(function (j) { if (j !== id && dist(p, D.f[j].p) <= CAMBIO_A_PIEDI) l.push([j, D.f[j].p, G && ag(j)]); }); return G ? vicineAPiedi('c' + id, p, l) : l.map(function (b) { return [b[0], dist(p, b[1]) * DEVIA]; }); }
+    function kymaVicine(id) { var l = KM.vicine[id] || []; return G ? vicineAPiedi('k' + id, D.f[id].p, l.map(function (b) { return [b[0], KM.f[b[0]].p, agK(b[0])]; })) : l.map(function (b) { return [b[0], b[1] * DEVIA]; }); }
+    function brtVicine(s) { var l = KM.f[s].brt; return G ? vicineAPiedi('b' + s, KM.f[s].p, l.map(function (b) { return [b[0], D.f[b[0]].p, ag(b[0])]; })) : l.map(function (b) { return [b[0], b[1] * DEVIA]; }); }
     function daO(p, ap) { var x = strada(oDa, p, ap); return x && isFinite(x.c) ? x : null; } // dall'origine, per le strade
     function aX(p, ap) { var x = strada(oA, p, ap); return x && isFinite(x.c) ? x : null; } // fino all'arrivo, per le strade
     var kOk = KM && conBus !== false && !(vietate && vietate.RA && vietate.RR && vietate.BA && vietate.BR), kDa = kOk && lontano(da.punti), kA = kOk && lontano(a.punti);
@@ -189,16 +219,16 @@
         } else {
           var kb = n.match(/^K([AE])(\d)\|(\d+):(\d+)$/), dir = kb[1], z = +kb[2], pi = +kb[3], i = +kb[4], p = KM.p[pi], s = p.s[i];
           if (come[n].t !== 'ksali') { // scendere
-            if (dir === 'A') KM.f[s].brt.forEach(function (b) { metti('Q0:' + b[0], c + piedi(b[1]), n, { t: 'kscendi', p: pi, i: i, m: b[1], a: D.f[b[0]].p, f: b[0] }); });
+            if (dir === 'A') brtVicine(s).forEach(function (b) { metti('Q0:' + b[0], c + b[1] / PIEDI, n, { t: 'kscendi', p: pi, i: i, m: b[1] / DEVIA, a: D.f[b[0]].p, f: b[0] }); });
             else metti('K3:' + s, c, n, { t: 'kscendi', p: pi, i: i, m: 0 });
           }
           if (i + 1 < p.s.length) { var z2 = z + (KM.f[p.s[i + 1]].brt.length ? 1 : 0); if (z2 <= (dir === 'A' ? KZONA : KZONA - 1)) metti('K' + dir + z2 + '|' + pi + ':' + (i + 1), c + (p.cum[i + 1] - p.cum[i]) / BUSK + SOSTA, n, { t: 'kbus', p: pi, i: i }); }
         }
       } else if (/^[PQ]\d:/.test(n)) { // a terra a una fermata: Q = non ancora salito, P = sceso; il numero conta le salite fatte
         id = n.slice(3); salite = +n[1]; var p = D.f[id].p;
-        if (n[0] === 'P') { var y = G && aX(p, ag(id)), x; if (y) metti('X', c + y.c / PIEDI, n, { t: 'piedi', m: y.c / DEVIA, da: p, w: { o: oA, x: y, rev: true } }); else if (!G) { x = vicino(a.punti, p); metti('X', c + piedi(x[0]), n, { t: 'piedi', m: x[0], da: p, a: x[1] }); } if (kA) (KM.vicine[id] || []).forEach(function (b) { metti('K2:' + b[0], c + piedi(b[1]), n, { t: 'piedi', m: b[1], da: p, a: KM.f[b[0]].p }); }); }
+        if (n[0] === 'P') { var y = G && aX(p, ag(id)), x; if (y) metti('X', c + y.c / PIEDI, n, { t: 'piedi', m: y.c / DEVIA, da: p, w: { o: oA, x: y, rev: true } }); else if (!G) { x = vicino(a.punti, p); metti('X', c + piedi(x[0]), n, { t: 'piedi', m: x[0], da: p, a: x[1] }); } if (kA) kymaVicine(id).forEach(function (b) { metti('K2:' + b[0], c + b[1] / PIEDI, n, { t: 'piedi', m: b[1] / DEVIA, da: p, a: KM.f[b[0]].p }); }); }
         if (salite < 3) KEYS.forEach(function (k) { if (r.bus[k + ':' + id] && !(vietate && vietate[k])) metti('S' + (salite + 1) + '|' + k + ':' + id, c + SALITA + (salite ? CAMBIA : 0), n, { t: 'sali', k: k, f: id }); });
-        if (n[0] === 'P') ids.forEach(function (j) { if (j === id) return; var d = dist(p, D.f[j].p); if (d <= CAMBIO_A_PIEDI) metti('P' + salite + ':' + j, c + piedi(d), n, { t: 'piedi', m: d, da: p, a: D.f[j].p, f: j, cambio: true }); });
+        if (n[0] === 'P') cambi(id).forEach(function (b) { metti('P' + salite + ':' + b[0], c + b[1] / PIEDI, n, { t: 'piedi', m: b[1] / DEVIA, da: p, a: D.f[b[0]].p, f: b[0], cambio: true }); });
       } else { // sul bus
         var m = n.match(/^S(\d)\|(.*)$/), nb = m ? m[2] : n.replace(/^B\d\|/, ''); salite = m ? +m[1] : +n[1];
         if (!m && r.bus[nb]) metti('P' + salite + ':' + r.bus[nb].f, c, n, { t: 'scendi', f: r.bus[nb].f });
@@ -253,7 +283,7 @@
       VIE = j.v.map(function (v) { var p = []; for (var i = 0; i < v[1].length; i += 2) { var q = dec(v[1], i); p.push(q); PUNTI.push([q, v[0], v[2]]); } return { n: v[0], z: v[2], punti: p, civ: leggiCivici(v[3]), w: parole(v[0] + ' ' + (v[4] || '')) }; });
       LUO = j.l.map(function (l) { return { n: l[0], et: l[1], p: dec(l, 2), z: l[4], ov: l[5], w: parole(l[0]), we: parole(l[1] + ' ' + l[4]) }; });
     }).catch(function () { VIE = []; LUO = []; PUNTI = []; });
-    caricando = Promise.all([caricando, fetch('piedi.json?v=20261220').then(function (r) { return r.json(); }).then(leggiPiedi).catch(function () { G = null; }), fetch('kyma.json?v=20261220').then(function (r) { return r.json(); }).then(leggiKyma).catch(function () { KM = null; })]);
+    caricando = Promise.all([caricando, fetch('piedi.json?v=20261220b').then(function (r) { return r.json(); }).then(leggiPiedi).catch(function () { G = null; }), fetch('kyma.json?v=20261220').then(function (r) { return r.json(); }).then(leggiKyma).catch(function () { KM = null; })]);
     return caricando;
   }
   function norma(t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -293,19 +323,25 @@
     if (!best || best.d > 1020) return null; if (best.d === 0 && /^\d+$/.test(q)) return { n: best.x.n, p: best.x.p, esatto: true };
     return { n: best.x.n, p: best.x.p };
   }
+  var QUI = null; // l'ultima posizione data dal telefono, tenuta solo nella pagina
+  function rif() { if (QUI) return { p: QUI, k: 6000 }; try { if (!P.hidden && map.getZoom() >= 14.5) { var c = map.getCenter(); return { p: [c.lat, c.lng], k: 6000 }; } } catch (e) {} return { p: CENTRO, k: 20000 }; }
+  function soloTipo(tipo, pref) { // scritto solo «corso» o «via»: le strade di quel tipo, le più vicine prima (la lista non si svuota mai mentre si scrive)
+    var r = rif(); return (VIE || []).filter(function (v) { var w = norma(v.n).split(' '); return w[0] === tipo && (!pref || w.slice(1).some(function (x) { return x.indexOf(pref) === 0; })); }).map(function (v) { return { tipo: 'via', n: v.n, sub: 'Strada · ' + v.z, punti: v.punti, s: Math.min(v.punti.length, 60) / 120 - dist(v.punti[v.punti.length >> 1], r.p) / r.k }; }).sort(function (a, b) { return b.s - a.s; }).filter(function (x, i, l) { return !i || l[i - 1].n !== x.n; }).slice(0, 8);
+  }
   function trova(testo, senzaCivico) {
+    var R0 = rif(), t0 = norma(testo).split(' ').map(function (x) { return ABBR[x] || x; }); if (t0.length === 1 && TIPI[t0[0]]) return soloTipo(t0[0]); if (t0.length === 2 && TIPI[t0[0]] && t0[1].length === 1 && !/\d/.test(t0[1])) return soloTipo(t0[0], t0[1]);
     var q = domanda(senzaCivico ? testo + ' ,' : testo), out = [];
     if (senzaCivico) { q.civ = null; q.w = norma(testo).split(' ').filter(function (x) { return x && !VUOTE[x]; }).map(function (x) { return ABBR[x] || x; }); } if (!q.w.length || q.w.join('').length < 2) return q.civ && !senzaCivico ? trova(testo, true) : [];
     (VIE || []).forEach(function (v) {
       var s = punteggio(q.w, v.w, null); if (!s) return;
       if (q.tipo) s += norma(v.n).split(' ')[0] === q.tipo ? 2 : -.5; // «corso Italia» prima di «piazza Italia»
-      s += Math.min(v.punti.length, 60) / 120 - dist(v.punti[v.punti.length >> 1], CENTRO) / 20000; // a parità, le strade più lunghe e più vicine al centro
+      s += Math.min(v.punti.length, 60) / 120 - dist(v.punti[v.punti.length >> 1], R0.p) / R0.k; // a parità, le strade più lunghe e più vicine al centro
       var c = q.civ && civico(v, q.civ);
       if (c && c.esatto) out.push({ tipo: 'civico', n: v.n + ' ' + c.n, sub: 'Numero civico · ' + v.z, punti: [c.p], s: s + 1.5 });
       else if (c) out.push({ tipo: 'civico', n: v.n + ' ' + c.n, sub: 'Il ' + q.civ + ' non c\'è nell\'archivio: il più vicino · ' + v.z, punti: [c.p], s: s + 1.2 });
       else out.push({ tipo: 'via', n: v.n, sub: (q.civ ? 'Strada (il civico ' + q.civ + ' non è sulla mappa)' : 'Strada') + ' · ' + v.z, punti: v.punti, civMancante: q.civ, s: s + .3 });
     });
-    (LUO || []).forEach(function (l) { var s = punteggio(q.w, l.w, l.we); if (s && q.tipo) s -= .8; if (s && q.w.some(function (p) { return l.we.indexOf(p) >= 0; })) s += 1; if (s) s -= dist(l.p, CENTRO) / 20000 + (l.ov ? .6 : 0); if (s) out.push({ tipo: 'luogo', n: l.n, sub: l.et.charAt(0).toUpperCase() + l.et.slice(1) + ' · ' + l.z, punti: [l.p], s: s + (l.et === 'quartiere' ? 1.5 : 0) }); });
+    (LUO || []).forEach(function (l) { var s = punteggio(q.w, l.w, l.we); if (s && q.tipo) s -= .8; if (s && q.w.some(function (p) { return l.we.indexOf(p) >= 0; })) s += 1; if (s) s -= dist(l.p, R0.p) / R0.k + (l.ov ? .6 : 0); if (s) out.push({ tipo: 'luogo', n: l.n, sub: l.et.charAt(0).toUpperCase() + l.et.slice(1) + ' · ' + l.z, punti: [l.p], s: s + (l.et === 'quartiere' ? 1.5 : 0) }); });
     var gia = {}; Object.keys(D.f).forEach(function (id) {
       var f = D.f[id], s = punteggio(q.w, parole(nomeF(id)), parole(f.q + ' fermata brt')); if (!s) return; var t = norma(nomeF(id));
       if (gia[t]) { gia[t].punti.push(f.p); return; }
@@ -333,7 +369,9 @@
     return b && bd < 250 ? { n: b[1], z: b[2] } : null;
   }
   function punto(p, come) {
-    var v = vicinoA(p); return { tipo: 'punto', n: (come ? come + ' · ' : '') + (v ? 'vicino a ' + v.n : 'punto sulla mappa'), sub: v ? v.z : '', punti: [p] };
+    var spostato = false;
+    if (G) { var ag = aggancia(p); if (ag && ag[0].d > 120) { p = ag[0].q || p; spostato = true; } } // in mare o in un campo: si parte dalla strada più vicina
+    var v = vicinoA(p); if (spostato) return { tipo: 'punto', n: (come ? come + ' · ' : '') + (v ? 'vicino a ' + v.n : 'strada più vicina'), sub: v ? v.z : '', punti: [p], spostato: true }; return { tipo: 'punto', n: (come ? come + ' · ' : '') + (v ? 'vicino a ' + v.n : 'punto sulla mappa'), sub: v ? v.z : '', punti: [p] };
   }
 
   // ---------- interfaccia ----------
@@ -356,7 +394,7 @@
     '#perc .sug small{display:block;color:var(--ink-2);font-size:12.5px;margin-top:1px}' +
     '#perc .ris{overflow:auto;padding:0 14px 16px;border-top:1px solid var(--line)}#perc .ris:empty{display:none}' +
     '#perc .op{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface);box-shadow:0 0 0 1px var(--line);cursor:pointer}#perc .op.on{box-shadow:0 0 0 2px var(--ink-2)}' +
-    '#perc .op h3{margin:0 0 6px;font:600 14px/1.3 var(--testo);color:var(--ink-2)}#perc .op h3 b{color:var(--ink)}' +
+    '#perc .op h3{margin:0 0 6px;font:600 14px/1.3 var(--testo);color:var(--ink-2)}#perc .perc-link{margin:12px 0 0;min-height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 13.5px var(--testo);cursor:pointer;box-shadow:0 0 0 1px var(--line)}#perc .op h3 b{color:var(--ink)}#perc .op h3 em{display:block;font:500 11px/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:var(--ink-2)}' +
     '#perc ol{margin:0;padding:0;list-style:none}#perc ol li{position:relative;padding:5px 0 5px 26px;font-size:14.5px;line-height:1.35}#perc ol li:before{content:"";position:absolute;left:7px;top:7px;bottom:-7px;border-left:2px dotted var(--ink-2)}#perc ol li:last-child:before{display:none}' +
     '#perc ol li i{position:absolute;left:1px;top:7px;width:14px;height:14px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--ink-2)}#perc ol li.R i{background:#CC1417;box-shadow:none}#perc ol li.B i{background:var(--blu-chiaro);box-shadow:none}#perc ol li.RB i{background:linear-gradient(90deg,#CC1417 50%,#8ea0e6 50%);box-shadow:none}' +
     '#perc ol li.K i{background:#f4f4f5;box-shadow:none}#perc ol li.K:before{border-left:3px solid #f4f4f5}#perc ol li.R:before{border-left:3px solid #CC1417}#perc ol li.B:before,#perc ol li.RB:before{border-left:3px solid var(--blu-chiaro)}#perc ol small{display:block;color:var(--ink-2);font-size:12.5px}' +
@@ -422,17 +460,19 @@
     navigator.geolocation.getCurrentPosition(function (g) {
       var p = [g.coords.latitude, g.coords.longitude], vic = Object.keys(D.f).reduce(function (m, id) { return Math.min(m, dist(p, D.f[id].p)); }, 1e9);
       if (vic > 15000) { mostraValori(); avviso('Sembri lontano da Taranto: scrivi una strada o tocca la mappa'); return; }
-      carica().then(function () { imposta(c, punto(p, 'La mia posizione')); });
+      QUI = p; carica().then(function () { imposta(c, punto(p, 'La mia posizione')); });
     }, function () { mostraValori(); avviso('Posizione non disponibile: scrivi una strada o tocca la mappa'); }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
   }
-  var IC = { via: '↗', civico: '#', luogo: '●', fermata: '▮', pos: '◎', mappa: '✛' };
+  function recenti() { try { return JSON.parse(localStorage.getItem('perc-recenti') || '[]').filter(function (v) { return v && v.n && v.punti; }); } catch (e) { return []; } }
+  function ricorda(v) { if (!v || v.tipo === 'punto' || !v.punti) return; try { var l = recenti().filter(function (x) { return x.n !== v.n; }); l.unshift({ tipo: v.tipo, n: v.n, sub: v.sub, punti: v.punti.length > 40 ? v.punti.filter(function (p, i) { return i % Math.ceil(v.punti.length / 40) === 0; }) : v.punti, rec: 1 }); localStorage.setItem('perc-recenti', JSON.stringify(l.slice(0, 5))); } catch (e) {} }
+  var IC = { via: '↗', civico: '#', luogo: '●', fermata: '▮', pos: '◎', mappa: '✛', svuota: '×' };
   ['da', 'a'].forEach(function (c) {
     var inp = el('perc-' + c), ul = inp.parentNode.querySelector('.sug'), canc = inp.parentNode.querySelector('.canc'), voci = [], su = -1;
     function riga(v, i) { return '<li data-i="' + i + '"><span class="ic' + (v.speciale ? ' speciale' : '') + '">' + IC[v.tipo] + '</span><span>' + esc(v.n) + (v.sub ? '<small>' + esc(v.sub) + '</small>' : '') + '</span></li>'; }
     function mostra() {
       if (document.activeElement !== inp) { ul.hidden = true; return; }
       var t = inp.value.trim(), spec = [{ tipo: 'pos', n: 'La mia posizione', sub: 'Il telefono ti chiede il permesso', speciale: 1 }, { tipo: 'mappa', n: 'Scegli sulla mappa', sub: 'Tocca il punto preciso', speciale: 1 }];
-      if (!t || (scelti[c] && t === scelti[c].n)) { voci = spec; }
+      if (!t || (scelti[c] && t === scelti[c].n)) { voci = spec.concat(recenti().map(function (v) { v.sub = 'Cercato di recente' + (v.sub ? ' · ' + v.sub.split(' · ').pop() : ''); return v; })); if (voci.length > 2) voci.push({ tipo: 'svuota', n: 'Cancella le ricerche recenti', sub: 'Sono salvate solo su questo dispositivo', speciale: 1 }); }
       else if (!VIE) { ul.innerHTML = '<li class="info">Carico strade e luoghi…</li>'; ul.hidden = false; carica().then(mostra); return; }
       else { voci = trova(t); if (!voci.length) voci = [{ tipo: 'mappa', n: 'Non l\'abbiamo trovata: scegli sulla mappa', sub: 'Strade e luoghi vengono da OpenStreetMap', speciale: 1 }]; else voci.push(spec[1]); }
       su = -1; ul.innerHTML = voci.map(riga).join(''); ul.hidden = false;
@@ -441,6 +481,8 @@
       ul.hidden = true; inp.blur();
       if (v.tipo === 'pos') return posizione(c);
       if (v.tipo === 'mappa') { mostraValori(); return scegli(c); }
+      if (v.tipo === 'svuota') { try { localStorage.removeItem('perc-recenti'); } catch (e) {} mostraValori(); return; }
+      ricorda(v);
       imposta(c, v);
       if (c === 'da' && !scelti.a) setTimeout(function () { el('perc-a').focus(); }, 30);
     }
@@ -491,7 +533,9 @@
   function racconta(o, n) {
     var bus = o.tratti.filter(function (t) { return t.t === 'bus'; }), aPiedi = o.tratti.reduce(function (s, t) { return s + (t.t === 'piedi' ? t.m : 0); }, 0);
     var nomi = o.tratti.filter(function (t) { return t.t !== 'piedi'; }).map(function (t) { return t.t === 'kyma' ? 'bus ' + esc(KM.p[t.p].l) : insieme(t) ? 'Rossa o Blu' : t.k[0] === 'R' ? 'Rossa' : 'Blu'; });
-    var h = '<div class="op' + (n === 0 ? ' on' : '') + '" data-n="' + n + '"><h3><span class="mappa-v">Mappa ↓</span><b>' + nomi.join(' → ') + '</b> · ' + (nomi.length > 1 ? (nomi.length - 1) + (nomi.length > 2 ? ' cambi' : ' cambio') : 'senza cambi') + ' · a piedi ' + km(aPiedi * DEVIA) + '</h3><ol>';
+    var et = ''; if (risultato && risultato.length > 1) { var p0 = risultato[0], cam = function (q) { return q.tratti.reduce(function (s, t) { return s + (t.t === 'piedi' ? t.m : 0); }, 0); }, sal = function (q) { return q.tratti.filter(function (t) { return t.t !== 'piedi'; }).length; };
+      et = n === 0 ? 'Consigliato' : sal(o) < sal(p0) ? 'Meno cambi' : cam(o) < cam(p0) - 80 ? 'Meno a piedi' : 'Alternativa'; }
+    var h = '<div class="op' + (n === 0 ? ' on' : '') + '" data-n="' + n + '"><h3><span class="mappa-v">Mappa ↓</span>' + (et ? '<em>' + et + '</em>' : '') + '<b>' + nomi.join(' → ') + '</b> · ' + (nomi.length > 1 ? (nomi.length - 1) + (nomi.length > 2 ? ' cambi' : ' cambio') : 'senza cambi') + ' · a piedi ' + km(aPiedi * DEVIA) + '</h3><ol>';
     o.tratti.forEach(function (t, i) {
       if (t.t === 'piedi') {
         var ultimo = i === o.tratti.length - 1, lungo = t.m * DEVIA > LONTANO;
@@ -541,25 +585,44 @@
     if (!scelti.da || !scelti.a) { ris.innerHTML = '<p class="nota">Scrivi una via, un luogo o una fermata, oppure tocca la mappa nel punto giusto e scegli «Parto da qui» o «Arrivo qui». Anche a pannello chiuso: tieni premuto un punto della mappa.</p>'; disegna(null); return; }
     var x = opzioni(scelti.da, scelti.a), h = '';
     risultato = x.bus.slice();
-    var pm = x.piedi ? x.piedi.tratti.reduce(function (s, t) { return s + t.m; }, 0) : 0;
+    var pm = x.piedi ? x.piedi.tratti.reduce(function (s, t) { return s + t.m; }, 0) : 1e6; // senza strada a piedi: non è «lo stesso punto»
     var piediMeglio = x.piedi && (!x.bus.length || x.piedi.c <= x.bus[0].c);
     if (pm < 60) h += '<p class="vuoto">Partenza e arrivo sono praticamente nello stesso punto.</p>';
     else if (piediMeglio) h += '<p class="vuoto"><b>Qui conviene andare a piedi</b>: circa ' + km(pm * DEVIA) + ', ' + min(pm) + '. Con il BRT:</p>';
     var civ = ['da', 'a'].filter(function (c) { return scelti[c].civMancante; }), vie = ['da', 'a'].filter(function (c) { return scelti[c].tipo === 'via' && !scelti[c].civMancante && scelti[c].punti.length > 5; });
     if (civ.length) h += '<p class="nota">Il numero civico ' + civ.map(function (c) { return scelti[c].civMancante; }).join(' e ') + ' non è sulla nostra mappa: partiamo dal punto più comodo della strada. Per essere precisi tocca la mappa nel punto giusto, o trascina A e B.</p>';
     else if (vie.length) h += '<p class="nota">' + vie.map(function (c) { return esc(scelti[c].n); }).join(' e ') + (vie.length > 1 ? ' sono lunghe' : ' è lunga') + ': prendiamo il punto più comodo. Se sei altrove, scrivi il civico, tocca la mappa o trascina ' + vie.map(function (c) { return c === 'da' ? 'A' : 'B'; }).join(' e ') + '.</p>';
+    if (['da', 'a'].some(function (c) { return scelti[c].spostato; })) h += '<p class="nota">Il punto scelto non è su una strada dove si cammina (mare, campi, aree chiuse): partiamo dalla strada più vicina.</p>';
+    if (pm >= 60 && !x.piedi) h += '<p class="nota">A piedi, per le strade che conosciamo, fra questi due punti non si passa: statali e strade vietate ai pedoni non le contiamo.</p>';
     if (pm >= 60) x.bus.forEach(function (o, n) { h += racconta(o, n); });
+    if (pm >= 60 && (x.bus.length || x.piedi)) h += '<p><button type="button" class="perc-link">Copia il link di questo percorso</button></p>';
     if (!piediMeglio && x.piedi && pm >= 60) h += '<p class="nota">Tutto a piedi: circa ' + km(pm * DEVIA) + ', ' + min(pm) + '.</p>';
     h += '<p class="nota"><b>È una simulazione</b> sulle fermate rilevate da Postilva, non un servizio del Comune né del gestore: il BRT non è ancora partito e orari e frequenze non sono pubblicati, quindi non diamo i tempi del bus. Per scegliere contiamo il bus a circa 18 km/h, 8 minuti di attesa a ogni salita e qualche minuto in più per ogni cambio: sono ipotesi nostre. A piedi: per le strade di OpenStreetMap, a passo normale (4,5 km/h); vicoli, scorciatoie e passaggi che lì mancano non li conosciamo. Ai Tamburi la Blu gira per le strade interne: lì la contiamo più lenta della Rossa. Quale capolinea dei Tamburi serva Lama e quale la Salinella non lo sappiamo.' + (KM ? ' Da lontano, per arrivare al BRT e per l\'ultimo tratto, proponiamo i bus Kyma di oggi (open data di Kyma Mobilità, dicembre 2026), contati a 15 km/h con un\'attesa pari a metà dell\'intervallo medio fra due corse feriali: quando partirà il BRT la rete dei bus verrà riorganizzata e queste linee possono cambiare.' : '') + ' Tocca la mappa per scegliere un punto preciso, o trascina A e B.</p>';
     ris.innerHTML = h; ris.scrollTop = 0;
     disegna(pm < 60 ? null : x.bus[0] || x.piedi);
   }
   P.querySelector('.ris').addEventListener('click', function (e) {
+    if (e.target.closest('.perc-link')) { copiaLink(); return; }
     var b = e.target.closest('.perc-f'); if (b) { e.stopPropagation(); var id = b.getAttribute('data-f'); if (!largo.matches) P.classList.add('mini'); apri(id, true); return; }
     var op = e.target.closest('.op'); if (!op || !risultato) return;
     if (!largo.matches && (P.classList.contains('mini') || op.classList.contains('on'))) { P.classList.toggle('mini'); disegna(risultato[+op.getAttribute('data-n')]); return; }
     P.querySelectorAll('.op').forEach(function (x) { x.classList.toggle('on', x === op); }); disegna(risultato[+op.getAttribute('data-n')]);
   });
+  // link da condividere: ?da=lat,lon|nome&a=lat,lon|nome. Chi lo apre trova il percorso già calcolato.
+  function copiaLink() {
+    var o = (risultato && risultato[0]) || null, g0 = o ? o.tratti[0].geo[0] : scelti.da.punti[0], g1 = o ? o.tratti[o.tratti.length - 1].geo.slice(-1)[0] : scelti.a.punti[0];
+    function par(p, v) { return p[0].toFixed(5) + ',' + p[1].toFixed(5) + '|' + v.n; }
+    var u = location.origin + location.pathname + '?da=' + encodeURIComponent(par(g0, scelti.da)) + '&a=' + encodeURIComponent(par(g1, scelti.a));
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(function () { avviso('Link copiato'); }, function () { window.prompt('Copia il link', u); }); else window.prompt('Copia il link', u);
+  }
+  (function () {
+    var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    function leggi(t) { var m = /^(-?\d+\.\d+),(-?\d+\.\d+)\|(.{1,120})$/.exec(t || ''); if (!m) return null; var p = [+m[1], +m[2]]; if (Math.abs(p[0] - 40.46) > .3 || Math.abs(p[1] - 17.25) > .4) return null; return { tipo: 'punto', n: m[3], sub: '', punti: [p] }; }
+    var da = leggi(q.get('da')), a = leggi(q.get('a')); if (!da || !a) return;
+    setTimeout(function () { if (typeof pagina === 'function' && pagAtt !== 'M') pagina('M'); apriP(true); carica().then(function () { scelti.da = da; scelti.a = a; mostraValori(); calcola(); }); }, 400);
+  })();
+  window.percorsoControllo = function (o) { // per le prove: quanti segmenti a piedi attraversano l'acqua
+    var n = 0; if (!G) return 0; o.tratti.forEach(function (t) { if (t.t !== 'piedi') return; for (var i = 1; i < t.geo.length; i += Math.max(1, t.geo.length - 2)) if (dist(t.geo[i - 1], t.geo[i]) > 15 && sbarrato(t.geo[i - 1], t.geo[i]) === 2) n++; }); return n; };
   window.percorsoProva = function (a, b) { return carica().then(function () { var A = typeof a === 'string' ? trova(a)[0] : punto(a), B = typeof b === 'string' ? trova(b)[0] : punto(b); return { da: A && A.n, a: B && B.n, x: A && B && opzioni(A, B) }; }); }; // per le prove
   window.percorsoTrova = function (t) { return carica().then(function () { return trova(t).map(function (v) { return v.n + ' | ' + v.sub; }); }); };
 })();
