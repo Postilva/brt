@@ -448,6 +448,15 @@
   }
   T.querySelector('button').addEventListener('click', function () { scegli(null); });
   // Il punto sulla mappa si sceglie solo dopo aver preso «Scegli sulla mappa» in uno dei due campi (Antonio, 20/12/2026): altrimenti toccare la mappa non fa niente
+  // Computer: col pannello aperto la scheda di una fermata non deve finire sotto il pannello né fuori dallo schermo.
+  map.on('popupopen', function (e) {
+    if (!largo.matches || P.hidden) return;
+    setTimeout(function () {
+      var g = e.popup.getElement(); if (!g || !map.hasLayer(e.popup)) return;
+      var r = g.getBoundingClientRect(), q = P.getBoundingClientRect(), dx = q.right + 16 - r.left, dy = r.bottom + 30 - window.innerHeight;
+      if (dx > 0 || dy > 0) map.panBy([dx > 0 ? -dx : 0, dy > 0 ? dy : 0], { animate: true, duration: .25 });
+    }, 420);
+  });
   map.on('click', function (e) {
     if (!scegliPer) return;
     var p = [e.latlng.lat, e.latlng.lng], c = scegliPer; scegli(null);
