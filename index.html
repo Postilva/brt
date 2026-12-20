@@ -617,7 +617,7 @@ a.tit{color:inherit;text-decoration:none;cursor:pointer} a.tit:hover{opacity:.85
 <li><b>Le fermate segnalate</b> da chi ci legge, e che non abbiamo ancora visto, sono sulla mappa e sullo schema tratteggiate, con il punto di domanda. Diventano fermate vere solo dopo la foto.</li>
 <li><b>I nomi delle fermate sono nostri:</b> la strada dove sta la fermata e la traversa più vicina, presa dalla cartografia di OpenStreetMap. Nessuna fermata aveva una palina con il nome.</li>
 <li><b>La linea e il senso di marcia</b> di ogni fermata sono una nostra deduzione, dal lato della strada e dal tracciato. Dove le pensiline sono due, quale foto è l'andata e quale il ritorno lo ha indicato chi le ha scattate.</li>
-<li><b>«Come ci arrivo?»</b> è una simulazione fatta da noi sulle fermate di questa mappa: cerca il percorso con meno strada a piedi e meno attese, contando il bus a circa 18 km/h e 8 minuti di attesa a ogni salita. Sono ipotesi nostre, non orari: per questo i tempi del bus non li scriviamo. Le strade da cercare vengono da OpenStreetMap.</li>
+<li><b>«Come ci arrivo?»</b> è una simulazione fatta da noi sulle fermate di questa mappa: dal punto di partenza si va a piedi fino al BRT, anche se è lontano, e poi si cerca il percorso con meno strada a piedi, meno attese e meno cambi. Contiamo il bus a circa 18 km/h, 8 minuti di attesa a ogni salita e qualche minuto in più per ogni cambio; ai Tamburi la Blu, che gira per le strade interne, la contiamo più lenta della Rossa. Sono ipotesi nostre, non orari: per questo i tempi del bus non li scriviamo. Strade, numeri civici, luoghi e quartieri vengono da OpenStreetMap: i civici che lì mancano non li troviamo, e in quel caso si tocca il punto sulla mappa.</li>
 <li><b>Può mancare qualcosa.</b> Le fermate non ancora costruite, o che non abbiamo visto, qui non ci sono.</li>
 </ul>
 <h2 class="t">Cosa non è</h2>
@@ -646,7 +646,7 @@ a.tit{color:inherit;text-decoration:none;cursor:pointer} a.tit:hover{opacity:.85
 <p>Nessun cookie, nessuna pubblicità, nessun pulsante dei social network.</p>
 <h2 class="t">Cosa resta sul tuo telefono</h2>
 <p>Niente. Le scelte che fai sulla mappa (linea, senso di marcia) valgono finché tieni aperta la pagina e non vengono salvate.</p>
-<p>In «Come ci arrivo?» le strade che scrivi restano nella pagina: il percorso lo calcola il tuo telefono, senza mandare niente a noi o ad altri. Se tocchi ◎ («Usa la mia posizione») il telefono ti chiede il permesso; la posizione serve solo a quel calcolo, non ci viene inviata e non viene salvata.</p>
+<p>In «Come ci arrivo?» le strade che scrivi e i punti che tocchi restano nella pagina: il percorso lo calcola il tuo telefono, senza mandare niente a noi o ad altri. Se tocchi ◎ («Usa la mia posizione») il telefono ti chiede il permesso; la posizione serve solo a quel calcolo, non ci viene inviata e non viene salvata.</p>
 <h2 class="t">Chi vede la tua visita</h2>
 <ul class="note">
 <li><b>Vercel, il servizio che ospita il sito:</b> come ogni server riceve i dati tecnici di ogni richiesta (indirizzo IP, pagina, tipo di browser) per far funzionare e proteggere il servizio, e conta le visite in forma anonima (vedi sopra). <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener">Informativa di Vercel</a>.</li>
@@ -1021,6 +1021,6 @@ document.addEventListener('click', function (e) { var b = e.target.closest('.seg
   else if (b.hasAttribute('data-dub')) { var d = DUB[+b.getAttribute('data-dub')]; segnala(d.s + ', ' + d.t + ' (segnalata)', 'Ho una foto più recente'); }
   else segnala(''); });
 </script>
-<script src="percorso.js?v=20261220"></script>
+<script src="percorso.js?v=20261220b"></script>
 </body>
 </html>
