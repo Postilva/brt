@@ -270,6 +270,8 @@
     function linK(o) { return o.tratti.filter(function (t) { return t.t === 'kyma'; }).map(function (t) { return KM.p[t.p].l; }).join(','); }
     tutte = tutte.filter(function (o, i) { return !tutte.slice(0, i).some(function (q) { return linK(q) && linK(q) === linK(o) && o.c - q.c < 5; }); }); // stesso bus Kyma, quasi stesso percorso: una scheda sola
     if (aPiedi) tutte = tutte.filter(function (o) { return camm(o) < camm(aPiedi); }); // un bus che fa camminare quanto andare a piedi non è una soluzione
+    function mezzi(o) { return o.tratti.filter(function (t) { return t.t !== 'piedi'; }).length; }
+    tutte = tutte.filter(function (o, i) { return i === 0 || !(mezzi(o) > mezzi(tutte[0]) && camm(o) >= camm(tutte[0]) - 80); }); // più cambi e non meno a piedi: non è un'alternativa (Antonio, 21/12/2026)
     tutte = tutte.filter(function (o, i) { return i === 0 || (o.c <= tutte[0].c * 1.3 + 3 && camm(o) <= camm(tutte[0]) + 400 && (!aPiedi || o.c < aPiedi.c)); }).slice(0, 3); // alternative solo se sensate
     return { bus: tutte, piedi: aPiedi };
   }
@@ -418,8 +420,8 @@
     'body.perc-on .scelta,body.perc-on #invito,body.perc-on #cond-M{opacity:0;pointer-events:none}body.perc-scegli #perc{display:none}body.perc-scegli #mappa{cursor:crosshair}' +
     'body.perc-map #mappa .leaflet-overlay-pane path:not(.perc-l){opacity:.22}body.perc-map #mappa .leaflet-marker-pane .leaflet-marker-icon:not(.perc-m){opacity:.45}' +
     '.perc-pin{width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 13px/28px var(--mono);text-align:center;box-shadow:0 0 0 3px rgba(11,11,12,.9);cursor:grab}' +
-    '#perc .ind{display:none}' +
-    '@media (max-width:899px){#perc:not(.det) .op ol,#perc:not(.det) .oggi,#perc:not(.det) .sec{display:none}#perc:not(.det) .op h3{margin:0}#perc:not(.det) .op h3:after{content:"Tocca per i dettagli";display:block;margin-top:6px;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--blu-chiaro)}#perc.det{bottom:0;max-height:none}#perc.det form,#perc.det .pt b,#perc.det .azzera,#perc.det .x,#perc.det .op:not(.on){display:none}#perc.det .pt{padding:10px 14px 10px}#perc.det .ris{flex:1;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}#perc.det .op{cursor:default}#perc.det .ind{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px 0 12px;border:0;border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 14px var(--testo);cursor:pointer;box-shadow:0 0 0 1px var(--line)}}' +
+    '#perc .ind,#perc .det-b{display:none}' +
+    '@media (max-width:899px){#perc:not(.det) .op ol,#perc:not(.det) .oggi,#perc:not(.det) .sec{display:none}#perc:not(.det) .op h3{margin:0}#perc .ris .op.op h3:after{display:none}#perc:not(.det) .det-b{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:8px 0 -4px;padding:0 14px;border:0;border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 13px var(--testo);cursor:pointer;box-shadow:0 0 0 1px var(--line)}#perc.det{bottom:0;max-height:none}#perc.det form,#perc.det .pt b,#perc.det .azzera,#perc.det .x,#perc.det .op:not(.on){display:none}#perc.det .pt{padding:10px 14px 10px}#perc.det .ris{flex:1;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}#perc.det .op{cursor:default}#perc.det .ind{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px 0 12px;border:0;border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 14px var(--testo);cursor:pointer;box-shadow:0 0 0 1px var(--line)}}' +
     '@media (min-width:900px){#perc{right:auto;left:12px;top:calc(var(--bh) + 12px);width:390px;max-height:calc(100% - var(--bh) - 24px);border-radius:16px}#perc-apri{left:24px;bottom:78px}#perc .sug{right:0}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -554,7 +556,7 @@
     var mz = mezzi(o), aPiedi = cam(o), et = '';
     if (risultato && risultato.length > 1) { var p0 = risultato[0]; et = n === 0 ? 'Consigliato' : mz.length < mezzi(p0).length ? 'Meno cambi' : aPiedi < cam(p0) - 80 ? 'Meno a piedi' : 'Alternativa'; }
     var h = '<div class="op' + (n === 0 ? ' on' : '') + '" data-n="' + n + '"><h3>' + (et ? '<em>' + et + '</em>' : '') + '<span class="lin">' + mz.map(cip).join('<span class="fr" aria-hidden="true">›</span>') + '</span>' +
-      '<span class="som">' + (mz.length > 1 ? (mz.length - 1) + (mz.length > 2 ? ' cambi' : ' cambio') : 'Senza cambi') + ' · ' + km(aPiedi * DEVIA) + ' a piedi</span></h3><ol>';
+      '<span class="som">' + (mz.length > 1 ? (mz.length - 1) + (mz.length > 2 ? ' cambi' : ' cambio') : 'Senza cambi') + ' · ' + km(aPiedi * DEVIA) + ' a piedi</span></h3><button type="button" class="det-b">Vedi i dettagli <span aria-hidden="true">→</span></button><ol>';
     h += '<li class="capo"><i>A</i><b>' + esc(scelti.da.n) + '</b></li>';
     var kOggi = [];
     o.tratti.forEach(function (t, i) {
@@ -657,7 +659,10 @@
     if (e.target.closest('.perc-link')) { copiaLink(); return; }
     var b = e.target.closest('.perc-f'); if (b) { e.stopPropagation(); var id = b.getAttribute('data-f'); if (!largo.matches) P.classList.remove('det'); apri(id, true); return; }
     var op = e.target.closest('.op'); if (!op || !risultato) return;
-    if (!largo.matches) { if (P.classList.contains('det')) return; P.querySelectorAll('.op').forEach(function (x) { x.classList.toggle('on', x === op); }); P.classList.add('det'); P.querySelector('.ris').scrollTop = 0; disegna(risultato[+op.getAttribute('data-n')]); return; }
+    if (!largo.matches) { // telefono: il riquadro sceglie il percorso e lo mostra sulla mappa; i dettagli si aprono solo da «Vedi i dettagli» (Antonio, 21/12/2026)
+      if (P.classList.contains('det')) return; P.querySelectorAll('.op').forEach(function (x) { x.classList.toggle('on', x === op); });
+      if (e.target.closest('.det-b')) { P.classList.add('det'); P.querySelector('.ris').scrollTop = 0; }
+      disegna(risultato[+op.getAttribute('data-n')]); return; }
     P.querySelectorAll('.op').forEach(function (x) { x.classList.toggle('on', x === op); }); disegna(risultato[+op.getAttribute('data-n')]);
   });
   // link da condividere: ?da=lat,lon|nome&a=lat,lon|nome. Chi lo apre trova il percorso già calcolato.
