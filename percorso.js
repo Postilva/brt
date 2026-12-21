@@ -10,6 +10,9 @@
   var KEYS = ['RA', 'RR', 'BA', 'BR'];
   // Bus Kyma di oggi, solo per avvicinarsi al BRT da lontano e per l'ultimo tratto (Antonio, 20/12/2026: «solo con avvicinamento»).
   // Ipotesi nostre: 15 km/h, attesa pari a metà dell'intervallo medio fra due corse feriali (16 ore di servizio), fra 6 e 30 minuti.
+  // Un minuto a piedi pesa più di un minuto seduti sul bus: nella scelta (non nei minuti mostrati) il cammino conta una volta e mezza.
+  // Senza, chi è al capolinea di via Lisippo veniva mandato a piedi 750 m più avanti a prendere la stessa linea (21/12/2026).
+  var FATICA = 1.5, PASSO = PIEDI / FATICA;
   var BUSK = 250, KLONTANO = 700, KVICINO = 350, KPIEDI = 1500, KZONA = 3;
   function attesaK(p) { return Math.max(6, Math.min(30, 16 * 60 / Math.max(1, p.corse) / 2)); }
   function xy(p) { return [p[1] * KX, p[0] * KYM]; }
@@ -198,37 +201,37 @@
       var c = dc[n], id, salite;
       if (n === 'O') {
         if (!conBus) {
-          if (G) { var bx = null, bq; a.punti.forEach(function (q) { var x = daO(q); if (x && (!bx || x.c < bx.c)) { bx = x; bq = q; } }); if (bx) metti('X', c + bx.c / PIEDI, 'O', { t: 'piedi', m: bx.c / DEVIA, a: bq, w: { o: oDa, x: bx } }); }
-          else { var dd = Infinity, pp; da.punti.forEach(function (q) { var x = vicino(a.punti, q); if (x[0] < dd) { dd = x[0]; pp = [q, x[1]]; } }); metti('X', c + piedi(dd), 'O', { t: 'piedi', m: dd, da: pp[0], a: pp[1] }); }
+          if (G) { var bx = null, bq; a.punti.forEach(function (q) { var x = daO(q); if (x && (!bx || x.c < bx.c)) { bx = x; bq = q; } }); if (bx) metti('X', c + bx.c / PASSO, 'O', { t: 'piedi', m: bx.c / DEVIA, a: bq, w: { o: oDa, x: bx } }); }
+          else { var dd = Infinity, pp; da.punti.forEach(function (q) { var x = vicino(a.punti, q); if (x[0] < dd) { dd = x[0]; pp = [q, x[1]]; } }); metti('X', c + FATICA * piedi(dd), 'O', { t: 'piedi', m: dd, da: pp[0], a: pp[1] }); }
         }
         ids.forEach(function (id) {
-          if (G) { var x = daO(D.f[id].p, ag(id)); if (x) metti('Q0:' + id, c + x.c / PIEDI, 'O', { t: 'piedi', m: x.c / DEVIA, a: D.f[id].p, f: id, w: { o: oDa, x: x } }); return; }
-          x = vicino(da.punti, D.f[id].p); metti('Q0:' + id, c + piedi(x[0]), 'O', { t: 'piedi', m: x[0], da: x[1], a: D.f[id].p, f: id });
+          if (G) { var x = daO(D.f[id].p, ag(id)); if (x) metti('Q0:' + id, c + x.c / PASSO, 'O', { t: 'piedi', m: x.c / DEVIA, a: D.f[id].p, f: id, w: { o: oDa, x: x } }); return; }
+          x = vicino(da.punti, D.f[id].p); metti('Q0:' + id, c + FATICA * piedi(x[0]), 'O', { t: 'piedi', m: x[0], da: x[1], a: D.f[id].p, f: id });
         });
         if (kDa) KM.f.forEach(function (f, s) {
           if (vicino(da.punti, f.p)[0] > KPIEDI) return;
-          if (G) { var x = daO(f.p, agK(s)); if (x) metti('K0:' + s, c + x.c / PIEDI, 'O', { t: 'piedi', m: x.c / DEVIA, a: f.p, w: { o: oDa, x: x } }); return; }
-          x = vicino(da.punti, f.p); metti('K0:' + s, c + piedi(x[0]), 'O', { t: 'piedi', m: x[0], da: x[1], a: f.p });
+          if (G) { var x = daO(f.p, agK(s)); if (x) metti('K0:' + s, c + x.c / PASSO, 'O', { t: 'piedi', m: x.c / DEVIA, a: f.p, w: { o: oDa, x: x } }); return; }
+          x = vicino(da.punti, f.p); metti('K0:' + s, c + FATICA * piedi(x[0]), 'O', { t: 'piedi', m: x[0], da: x[1], a: f.p });
         });
       } else if (n[0] === 'K') { // bus Kyma: K0/K2 a terra prima di salire (0 = verso il BRT, 2 = dopo il BRT), K3 sceso dopo il BRT; KA/KE a bordo
         var km_ = n.match(/^K([023]):(\d+)$/);
         if (km_) {
           var s = +km_[2], fase = km_[1];
-          if (fase === '3') { var y = G && aX(KM.f[s].p, agK(s)); if (y) metti('X', c + y.c / PIEDI, n, { t: 'piedi', m: y.c / DEVIA, da: KM.f[s].p, w: { o: oA, x: y, rev: true } }); else if (!G) { var x = vicino(a.punti, KM.f[s].p); metti('X', c + piedi(x[0]), n, { t: 'piedi', m: x[0], da: KM.f[s].p, a: x[1] }); } }
+          if (fase === '3') { var y = G && aX(KM.f[s].p, agK(s)); if (y) metti('X', c + y.c / PASSO, n, { t: 'piedi', m: y.c / DEVIA, da: KM.f[s].p, w: { o: oA, x: y, rev: true } }); else if (!G) { var x = vicino(a.punti, KM.f[s].p); metti('X', c + FATICA * piedi(x[0]), n, { t: 'piedi', m: x[0], da: KM.f[s].p, a: x[1] }); } }
           else KM.f[s].pas.forEach(function (pi) { var p = KM.p[pi[0]], z = fase === '0' ? (KM.f[s].brt.length ? 1 : 0) : 0; metti((fase === '0' ? 'KA' : 'KE') + z + '|' + pi[0] + ':' + pi[1], c + attesaK(p), n, { t: 'ksali', p: pi[0], i: pi[1] }); });
         } else {
           var kb = n.match(/^K([AE])(\d)\|(\d+):(\d+)$/), dir = kb[1], z = +kb[2], pi = +kb[3], i = +kb[4], p = KM.p[pi], s = p.s[i];
           if (come[n].t !== 'ksali') { // scendere
-            if (dir === 'A') brtVicine(s).forEach(function (b) { metti('Q0:' + b[0], c + b[1] / PIEDI, n, { t: 'kscendi', p: pi, i: i, m: b[1] / DEVIA, a: D.f[b[0]].p, f: b[0] }); });
+            if (dir === 'A') brtVicine(s).forEach(function (b) { metti('Q0:' + b[0], c + b[1] / PASSO, n, { t: 'kscendi', p: pi, i: i, m: b[1] / DEVIA, a: D.f[b[0]].p, f: b[0] }); });
             else metti('K3:' + s, c, n, { t: 'kscendi', p: pi, i: i, m: 0 });
           }
           if (i + 1 < p.s.length) { var z2 = z + (KM.f[p.s[i + 1]].brt.length ? 1 : 0); if (z2 <= (dir === 'A' ? KZONA : KZONA - 1)) metti('K' + dir + z2 + '|' + pi + ':' + (i + 1), c + (p.cum[i + 1] - p.cum[i]) / BUSK + SOSTA, n, { t: 'kbus', p: pi, i: i }); }
         }
       } else if (/^[PQ]\d:/.test(n)) { // a terra a una fermata: Q = non ancora salito, P = sceso; il numero conta le salite fatte
         id = n.slice(3); salite = +n[1]; var p = D.f[id].p;
-        if (n[0] === 'P') { var y = G && aX(p, ag(id)), x; if (y) metti('X', c + y.c / PIEDI, n, { t: 'piedi', m: y.c / DEVIA, da: p, w: { o: oA, x: y, rev: true } }); else if (!G) { x = vicino(a.punti, p); metti('X', c + piedi(x[0]), n, { t: 'piedi', m: x[0], da: p, a: x[1] }); } if (kA) kymaVicine(id).forEach(function (b) { metti('K2:' + b[0], c + b[1] / PIEDI, n, { t: 'piedi', m: b[1] / DEVIA, da: p, a: KM.f[b[0]].p }); }); }
+        if (n[0] === 'P') { var y = G && aX(p, ag(id)), x; if (y) metti('X', c + y.c / PASSO, n, { t: 'piedi', m: y.c / DEVIA, da: p, w: { o: oA, x: y, rev: true } }); else if (!G) { x = vicino(a.punti, p); metti('X', c + FATICA * piedi(x[0]), n, { t: 'piedi', m: x[0], da: p, a: x[1] }); } if (kA) kymaVicine(id).forEach(function (b) { metti('K2:' + b[0], c + b[1] / PASSO, n, { t: 'piedi', m: b[1] / DEVIA, da: p, a: KM.f[b[0]].p }); }); }
         if (salite < 3) KEYS.forEach(function (k) { if (r.bus[k + ':' + id] && !(vietate && vietate[k])) metti('S' + (salite + 1) + '|' + k + ':' + id, c + SALITA + (salite ? CAMBIA : 0), n, { t: 'sali', k: k, f: id }); });
-        if (n[0] === 'P') cambi(id).forEach(function (b) { metti('P' + salite + ':' + b[0], c + b[1] / PIEDI, n, { t: 'piedi', m: b[1] / DEVIA, da: p, a: D.f[b[0]].p, f: b[0], cambio: true }); });
+        if (n[0] === 'P') cambi(id).forEach(function (b) { metti('P' + salite + ':' + b[0], c + b[1] / PASSO, n, { t: 'piedi', m: b[1] / DEVIA, da: p, a: D.f[b[0]].p, f: b[0], cambio: true }); });
       } else { // sul bus
         var m = n.match(/^S(\d)\|(.*)$/), nb = m ? m[2] : n.replace(/^B\d\|/, ''); salite = m ? +m[1] : +n[1];
         if (!m && r.bus[nb]) metti('P' + salite + ':' + r.bus[nb].f, c, n, { t: 'scendi', f: r.bus[nb].f });
@@ -283,7 +286,7 @@
   var caricaRete = null, caricaCivici = null, daRinfrescare = [];
   function carica() {
     if (caricando) return caricando;
-    caricando = fetch('cerca.json?v=20261220f').then(function (r) { return r.json(); }).then(function (j) {
+    caricando = fetch('cerca.json?v=20261221a').then(function (r) { return r.json(); }).then(function (j) {
       PUNTI = [];
       VIE = j.v.map(function (v) { var p = []; for (var i = 0; i < v[1].length; i += 2) { var q = dec(v[1], i); p.push(q); PUNTI.push([q, v[0], v[2]]); } return { n: v[0], z: v[2], punti: p, civ: leggiCivici(v[3]), w: parole(v[0] + ' ' + (v[4] || '')) }; });
       LUO = j.l.map(function (l) { return { n: l[0], et: l[1], p: dec(l, 2), z: l[4], ov: l[5], w: parole(l[0]), we: parole(l[1] + ' ' + l[4]) }; });
