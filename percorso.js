@@ -387,7 +387,7 @@
     '#perc-apri{position:absolute;z-index:900;left:10px;bottom:calc(72px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:9px;min-height:44px;height:44px;padding:0 14px 0 12px;border:0;border-radius:999px;background:rgba(11,11,12,.94);color:var(--ink);box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(0,0,0,.5);text-align:left;cursor:pointer;font-family:var(--testo);transition:opacity .25s,transform .2s}' +
     '#perc-apri:hover{box-shadow:0 0 0 1px var(--ink-2),0 8px 24px rgba(0,0,0,.5)}#perc-apri svg{flex:none}#perc-apri b{display:block;font:600 14.5px/1 var(--testo);white-space:nowrap}#perc-apri .fr{font-size:18px;line-height:1;color:var(--rosso-vivo);margin-left:2px}' +
     '#perc-apri.via{opacity:0;transform:translateY(10px);pointer-events:none}#perc-apri.velato{opacity:.3}@media (max-width:350px){#perc-apri{padding:0 10px;gap:7px}#perc-apri .fr{display:none}}' +
-    '#perc{position:fixed;z-index:2600;left:0;right:0;top:var(--bh);max-height:min(calc(100% - var(--bh)),70vh);display:flex;flex-direction:column;background:var(--bg);color:var(--ink);box-shadow:0 1px 0 var(--line),0 14px 30px rgba(0,0,0,.55);font-family:var(--testo)}' +
+    '#perc{position:fixed;z-index:2600;left:0;right:0;top:var(--bh);max-height:min(calc(100% - var(--bh)),56vh);display:flex;flex-direction:column;background:var(--bg);color:var(--ink);box-shadow:0 1px 0 var(--line),0 14px 30px rgba(0,0,0,.55);font-family:var(--testo)}' +
     '#perc[hidden],#perc-tocca[hidden]{display:none}#perc .pt{display:flex;align-items:center;gap:8px;padding:10px 12px 4px 14px}#perc .pt b{flex:1;font:400 21px/1.1 var(--titoli)}' +
     '#perc .x{width:40px;height:40px;border:0;border-radius:50%;background:var(--surface-2);color:var(--ink);font-size:22px;cursor:pointer}' +
     '#perc form{position:relative;display:grid;grid-template-columns:22px 1fr 40px;gap:6px 8px;align-items:center;padding:4px 12px 12px 14px}' +
@@ -418,7 +418,7 @@
     'body.perc-on .scelta,body.perc-on #invito,body.perc-on #cond-M{opacity:0;pointer-events:none}body.perc-scegli #perc{display:none}body.perc-scegli #mappa{cursor:crosshair}' +
     'body.perc-map #mappa .leaflet-overlay-pane path:not(.perc-l){opacity:.22}body.perc-map #mappa .leaflet-marker-pane .leaflet-marker-icon:not(.perc-m){opacity:.45}' +
     '.perc-pin{width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 13px/28px var(--mono);text-align:center;box-shadow:0 0 0 3px rgba(11,11,12,.9);cursor:grab}' +
-    '@media (max-width:899px){#perc.mini form,#perc.mini .pt b,#perc.mini .azzera,#perc.mini .op:not(.on),#perc.mini .op ol,#perc.mini .oggi,#perc.mini .ris>p,#perc.mini .nota,#perc.mini .vuoto,#perc.mini .op h3 em,#perc.mini .op h3 .mappa-v{display:none}#perc.mini .pt{position:absolute;z-index:2;right:10px;top:50%;margin-top:-20px;padding:0}#perc.mini .ris{border-top:0;padding:12px 62px 12px 14px;overflow:hidden}#perc.mini .op,#perc.mini .op.on{margin:0;padding:0;border-radius:0;background:none;box-shadow:none}#perc.mini .op h3{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}#perc.mini .som{margin:0}#perc.mini .op h3:after{content:"Dettagli ↑";flex-basis:100%;margin:0;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--blu-chiaro)}#perc .op h3 .mappa-v{float:right;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--blu-chiaro)}}' +
+    '@media (max-width:899px){#perc.mini form,#perc.mini .op:not(.on),#perc.mini .op ol,#perc.mini .oggi,#perc.mini .ris>p,#perc.mini .nota,#perc.mini .vuoto{display:none}#perc.mini .ris{padding-bottom:14px}#perc.mini .op{margin:14px 0 0}#perc.mini .op h3{margin:0}#perc.mini .op h3:after{content:"Tocca per i dettagli";display:block;margin-top:6px;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}#perc .op h3 .mappa-v{float:right;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--blu-chiaro)}#perc.mini .op h3 .mappa-v{display:none}}' +
     '@media (min-width:900px){#perc{right:auto;left:12px;top:calc(var(--bh) + 12px);width:390px;max-height:calc(100% - var(--bh) - 24px);border-radius:16px}#perc-apri{left:24px;bottom:78px}#perc .op h3 .mappa-v{display:none}#perc .sug{right:0}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -591,20 +591,28 @@
     });
     marcatore(o.tratti[0].geo[0], 'A', 'da'); marcatore(o.tratti[o.tratti.length - 1].geo.slice(-1)[0], 'B', 'a');
     var r = P.getBoundingClientRect(), top = el('mappa').getBoundingClientRect().top;
-    if (!largo.matches && innerHeight - r.bottom < 260) return; // da telefono, con il pannello lungo si inquadra quando si tocca «Mappa ↓»
-    var pad = largo.matches ? { tl: [r.right + 30, 40], br: [70, 40] } : { tl: [30, r.bottom - top + 20], br: [30, 30] };
+    if (!largo.matches && innerHeight - r.bottom < 120) return; // pannello a tutto schermo: si inquadra toccando «Mappa ↓»
+    var pad = largo.matches ? { tl: [r.right + 30, 40], br: [70, 40] } : { tl: [30, r.bottom - top + 24], br: [30, 26] };
     if (typeof allarga === 'function') allarga();
-    map.fitBounds(L.latLngBounds(tutti), { paddingTopLeft: pad.tl, paddingBottomRight: pad.br, maxZoom: 16.5, animate: false });
-    // con la mappa ruotata i confini in lat/lon non bastano: si controlla sullo schermo e si corregge
-    for (var giro = 0; giro < 3; giro++) {
-      var sz = map.getSize(), q = tutti.map(function (x) { return map.latLngToContainerPoint(x); });
-      var x0 = Math.min.apply(null, q.map(function (v) { return v.x; })), x1 = Math.max.apply(null, q.map(function (v) { return v.x; }));
-      var y0 = Math.min.apply(null, q.map(function (v) { return v.y; })), y1 = Math.max.apply(null, q.map(function (v) { return v.y; }));
-      var W = sz.x - pad.tl[0] - pad.br[0], H = sz.y - pad.tl[1] - pad.br[1], sc = Math.max((x1 - x0) / W, (y1 - y0) / H);
-      if (sc > 1.02) { map.setZoom(Math.min(16.5, map.getZoom() - Math.log2(sc)), { animate: false }); continue; }
-      var dx = (x0 + x1) / 2 - (pad.tl[0] + W / 2), dy = (y0 + y1) / 2 - (pad.tl[1] + H / 2);
-      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) map.panBy([dx, dy], { animate: false }); else break;
+    // Da telefono, nella striscia sotto il pannello, un percorso lungo non entra (il sito non si allontana oltre lo sfondo): allora si mostra da dove si parte.
+    if (!inquadra(tutti, pad) && !largo.matches) inquadra(o.tratti[0].geo.concat(o.tratti[1] ? o.tratti[1].geo.slice(0, 2) : []), pad, 14.5);
+  }
+  function inquadra(punti, pad, zMax) { // con la mappa ruotata i confini in lat/lon non bastano: si controlla sullo schermo e si corregge. Falso se non ci sta.
+    function misura() {
+      var sz = map.getSize(), q = punti.map(function (x) { return map.latLngToContainerPoint(x); }), xs = q.map(function (v) { return v.x; }), ys = q.map(function (v) { return v.y; });
+      var m = { x0: Math.min.apply(null, xs), x1: Math.max.apply(null, xs), y0: Math.min.apply(null, ys), y1: Math.max.apply(null, ys), W: sz.x - pad.tl[0] - pad.br[0], H: sz.y - pad.tl[1] - pad.br[1] };
+      m.sc = Math.max((m.x1 - m.x0) / m.W, (m.y1 - m.y0) / m.H); m.dx = (m.x0 + m.x1) / 2 - (pad.tl[0] + m.W / 2); m.dy = (m.y0 + m.y1) / 2 - (pad.tl[1] + m.H / 2); return m;
     }
+    map.fitBounds(L.latLngBounds(punti), { paddingTopLeft: pad.tl, paddingBottomRight: pad.br, maxZoom: zMax || 16.5, animate: false }); if (typeof allarga === 'function') allarga();
+    for (var giro = 0; giro < 6; giro++) {
+      var m = misura();
+      if (m.sc > 1.02 && map.getZoom() > map.getMinZoom() + .01) { map.setZoom(Math.min(16.5, map.getZoom() - Math.log2(m.sc)), { animate: false }); if (typeof allarga === 'function') allarga(); continue; }
+      if (Math.abs(m.dx) > 4 || Math.abs(m.dy) > 4) map.panBy([m.dx, m.dy], { animate: false }); else break;
+    }
+    m = misura(); // i limiti della mappa possono aver fermato lo spostamento: conta dove sono finiti i punti
+    var c = map.getCenter(), lim = map.options.maxBounds && map._limitCenter ? map._limitCenter(c, map.getZoom(), map.options.maxBounds) : c; // i limiti riportano indietro la mappa un attimo dopo
+    if (map.latLngToContainerPoint(c).distanceTo(map.latLngToContainerPoint(lim)) > 12) return false;
+    return m.x0 >= pad.tl[0] - 12 && m.y0 >= pad.tl[1] - 12 && m.x1 <= pad.tl[0] + m.W + 12 && m.y1 <= pad.tl[1] + m.H + 12;
   }
   function isolato(v) { // un posto a cui per strada non si arriva: un'isola, o comunque oltre il mare e lontano dalla riva
     if (!G) return false;
