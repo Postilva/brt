@@ -667,15 +667,15 @@
       disegna(risultato[+op.getAttribute('data-n')]); return; }
     P.querySelectorAll('.op').forEach(function (x) { x.classList.toggle('on', x === op); }); disegna(risultato[+op.getAttribute('data-n')]);
   });
-  // link da condividere: ?da=lat,lon|nome&a=lat,lon|nome. Chi lo apre trova il percorso già calcolato.
+  // link da condividere: #da=lat,lon|nome&a=lat,lon|nome (i vecchi ?da=… valgono ancora). Chi lo apre trova il percorso già calcolato.
   function copiaLink() {
     var o = (risultato && risultato[0]) || null, g0 = o ? o.tratti[0].geo[0] : scelti.da.punti[0], g1 = o ? o.tratti[o.tratti.length - 1].geo.slice(-1)[0] : scelti.a.punti[0];
     function par(p, v) { return p[0].toFixed(5) + ',' + p[1].toFixed(5) + '|' + v.n; }
-    var u = location.origin + location.pathname + '?da=' + encodeURIComponent(par(g0, scelti.da)) + '&a=' + encodeURIComponent(par(g1, scelti.a));
+    var u = location.origin + location.pathname + '#da=' + encodeURIComponent(par(g0, scelti.da)) + '&a=' + encodeURIComponent(par(g1, scelti.a)); // dopo #: non arriva al server
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(function () { avviso('Link copiato'); }, function () { window.prompt('Copia il link', u); }); else window.prompt('Copia il link', u);
   }
   (function () {
-    var q; try { q = new URLSearchParams(location.search); } catch (e) { return; }
+    var q; try { q = new URLSearchParams(window.percLink || location.search); } catch (e) { return; } // percLink: letto e tolto dall'indirizzo in testa alla pagina
     function leggi(t) { var m = /^(-?\d+\.\d+),(-?\d+\.\d+)\|(.{1,120})$/.exec(t || ''); if (!m) return null; var p = [+m[1], +m[2]]; if (Math.abs(p[0] - 40.46) > .3 || Math.abs(p[1] - 17.25) > .4) return null; return { tipo: 'punto', n: m[3], sub: '', punti: [p] }; }
     var da = leggi(q.get('da')), a = leggi(q.get('a')); if (!da || !a) return;
     setTimeout(function () { if (typeof pagina === 'function' && pagAtt !== 'M') pagina('M'); apriP(true); tutto().then(function () { scelti.da = da; scelti.a = a; mostraValori(); calcola(); }); }, 400);
