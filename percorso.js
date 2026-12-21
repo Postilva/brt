@@ -418,8 +418,9 @@
     'body.perc-on .scelta,body.perc-on #invito,body.perc-on #cond-M{opacity:0;pointer-events:none}body.perc-scegli #perc{display:none}body.perc-scegli #mappa{cursor:crosshair}' +
     'body.perc-map #mappa .leaflet-overlay-pane path:not(.perc-l){opacity:.22}body.perc-map #mappa .leaflet-marker-pane .leaflet-marker-icon:not(.perc-m){opacity:.45}' +
     '.perc-pin{width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 13px/28px var(--mono);text-align:center;box-shadow:0 0 0 3px rgba(11,11,12,.9);cursor:grab}' +
-    '@media (max-width:899px){#perc.mini form,#perc.mini .op:not(.on),#perc.mini .op ol,#perc.mini .oggi,#perc.mini .ris>p,#perc.mini .nota,#perc.mini .vuoto{display:none}#perc.mini .ris{padding-bottom:14px}#perc.mini .op{margin:14px 0 0}#perc.mini .op h3{margin:0}#perc.mini .op h3:after{content:"Tocca per i dettagli";display:block;margin-top:6px;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}#perc .op h3 .mappa-v{float:right;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--blu-chiaro)}#perc.mini .op h3 .mappa-v{display:none}}' +
-    '@media (min-width:900px){#perc{right:auto;left:12px;top:calc(var(--bh) + 12px);width:390px;max-height:calc(100% - var(--bh) - 24px);border-radius:16px}#perc-apri{left:24px;bottom:78px}#perc .op h3 .mappa-v{display:none}#perc .sug{right:0}}';
+    '#perc .ind{display:none}' +
+    '@media (max-width:899px){#perc:not(.det) .op ol,#perc:not(.det) .oggi,#perc:not(.det) .sec{display:none}#perc:not(.det) .op h3{margin:0}#perc:not(.det) .op h3:after{content:"Tocca per i dettagli";display:block;margin-top:6px;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--blu-chiaro)}#perc.det{bottom:0;max-height:none}#perc.det form,#perc.det .pt b,#perc.det .azzera,#perc.det .x,#perc.det .op:not(.on){display:none}#perc.det .pt{padding:10px 14px 10px}#perc.det .ris{flex:1;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}#perc.det .op{cursor:default}#perc.det .ind{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px 0 12px;border:0;border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 14px var(--testo);cursor:pointer;box-shadow:0 0 0 1px var(--line)}}' +
+    '@media (min-width:900px){#perc{right:auto;left:12px;top:calc(var(--bh) + 12px);width:390px;max-height:calc(100% - var(--bh) - 24px);border-radius:16px}#perc-apri{left:24px;bottom:78px}#perc .sug{right:0}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'perc-apri'; btn.setAttribute('aria-label', 'Come ci arrivo: cerca un percorso');
@@ -427,7 +428,7 @@
   el('cornice').appendChild(btn);
   var P = document.createElement('section'); P.id = 'perc'; P.hidden = true; P.setAttribute('aria-label', 'Come ci arrivo: percorso fra due punti di Taranto');
   function campo(c, t) { return '<div class="cmp ' + c + '"><label for="perc-' + c + '">' + t + '</label><input id="perc-' + c + '" placeholder="' + t + ': via, civico, luogo" enterkeyhint="' + (c === 'da' ? 'next' : 'search') + '" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="canc" data-c="' + c + '" aria-label="Cancella" hidden>×</button><ul class="sug" hidden></ul></div>'; }
-  P.innerHTML = '<div class="pt"><b>Come ci arrivo?</b><button type="button" class="azzera" hidden>Azzera</button><button type="button" class="x" aria-label="Chiudi">×</button></div>' +
+  P.innerHTML = '<div class="pt"><button type="button" class="ind"><span aria-hidden="true">←</span> Torna alla mappa</button><b>Come ci arrivo?</b><button type="button" class="azzera" hidden>Azzera</button><button type="button" class="x" aria-label="Chiudi">×</button></div>' +
     '<form autocomplete="off" onsubmit="return false"><span class="rot" aria-hidden="true"><i>A</i><i>B</i></span>' + campo('da', 'Parto da') + '<button type="button" class="scambia" aria-label="Scambia partenza e arrivo" title="Scambia">⇅</button>' + campo('a', 'Vado a') + '</form><div class="ris" aria-live="polite"></div>';
   document.body.appendChild(P);
   var T = document.createElement('div'); T.id = 'perc-tocca'; T.hidden = true; T.innerHTML = '<span></span><button type="button">Annulla</button>'; document.body.appendChild(T);
@@ -438,10 +439,11 @@
   function apriP(on) { // si apre solo toccando il pulsante (Antonio, 20/12/2026: «non deve essere già aperta»)
     P.hidden = !on; document.body.classList.toggle('perc-on', on); btn.classList.toggle('via', on);
     if (on) { carica(); if (!map.hasLayer(strato)) strato.addTo(map); document.body.classList.toggle('perc-map', strato.getLayers().length > 0); }
-    else { map.removeLayer(strato); document.body.classList.remove('perc-map'); P.classList.remove('mini'); scegli(null); map.closePopup(); }
+    else { map.removeLayer(strato); document.body.classList.remove('perc-map'); P.classList.remove('det'); scegli(null); map.closePopup(); }
   }
   btn.addEventListener('click', function () { if (typeof pagina === 'function' && pagAtt !== 'M') pagina('M'); if (typeof scelta !== 'undefined' && scelta && typeof chiudi === 'function') chiudi(); apriP(true); });
   P.querySelector('.x').addEventListener('click', function () { apriP(false); });
+  P.querySelector('.ind').addEventListener('click', function () { P.classList.remove('det'); P.querySelector('.ris').scrollTop = 0; var on = P.querySelector('.op.on'); if (on && risultato) disegna(risultato[+on.getAttribute('data-n')]); });
   P.querySelector('.scambia').addEventListener('click', function () { var t = scelti.da; scelti.da = scelti.a; scelti.a = t; mostraValori(); calcola(); });
   P.querySelector('.azzera').addEventListener('click', function () { scelti.da = scelti.a = null; scegli(null); map.closePopup(); mostraValori(); calcola(); if (largo.matches) el('perc-da').focus(); });
   function mostraValori() { P.querySelector('.azzera').hidden = !scelti.da && !scelti.a; ['da', 'a'].forEach(function (c) { el('perc-' + c).value = scelti[c] ? scelti[c].n : ''; P.querySelector('.canc[data-c="' + c + '"]').hidden = !el('perc-' + c).value; }); }
@@ -551,7 +553,7 @@
     var cam = function (q) { return q.tratti.reduce(function (s, t) { return s + (t.t === 'piedi' ? t.m : 0); }, 0); }, mezzi = function (q) { return q.tratti.filter(function (t) { return t.t !== 'piedi'; }); };
     var mz = mezzi(o), aPiedi = cam(o), et = '';
     if (risultato && risultato.length > 1) { var p0 = risultato[0]; et = n === 0 ? 'Consigliato' : mz.length < mezzi(p0).length ? 'Meno cambi' : aPiedi < cam(p0) - 80 ? 'Meno a piedi' : 'Alternativa'; }
-    var h = '<div class="op' + (n === 0 ? ' on' : '') + '" data-n="' + n + '"><h3>' + (et ? '<em>' + et + '</em>' : '') + '<span class="mappa-v">Mappa ↓</span><span class="lin">' + mz.map(cip).join('<span class="fr" aria-hidden="true">›</span>') + '</span>' +
+    var h = '<div class="op' + (n === 0 ? ' on' : '') + '" data-n="' + n + '"><h3>' + (et ? '<em>' + et + '</em>' : '') + '<span class="lin">' + mz.map(cip).join('<span class="fr" aria-hidden="true">›</span>') + '</span>' +
       '<span class="som">' + (mz.length > 1 ? (mz.length - 1) + (mz.length > 2 ? ' cambi' : ' cambio') : 'Senza cambi') + ' · ' + km(aPiedi * DEVIA) + ' a piedi</span></h3><ol>';
     h += '<li class="capo"><i>A</i><b>' + esc(scelti.da.n) + '</b></li>';
     var kOggi = [];
@@ -594,8 +596,8 @@
     if (!largo.matches && innerHeight - r.bottom < 120) return; // pannello a tutto schermo: si inquadra toccando «Mappa ↓»
     var pad = largo.matches ? { tl: [r.right + 30, 40], br: [70, 40] } : { tl: [30, r.bottom - top + 24], br: [30, 26] };
     if (typeof allarga === 'function') allarga();
-    // Da telefono, nella striscia sotto il pannello, un percorso lungo non entra (il sito non si allontana oltre lo sfondo): allora si mostra da dove si parte.
-    if (!inquadra(tutti, pad) && !largo.matches) inquadra(o.tratti[0].geo.concat(o.tratti[1] ? o.tratti[1].geo.slice(0, 2) : []), pad, 14.5);
+    // Da telefono, sotto il pannello, un percorso molto lungo non entra (il sito non si allontana oltre lo sfondo, e ha dei limiti ai lati): allora si mostra da dove si parte.
+    if (inquadra(tutti, pad) < 2 && !largo.matches) inquadra(o.tratti[0].geo.concat(o.tratti[1] ? o.tratti[1].geo.slice(0, 2) : []), pad, 14.5);
   }
   function inquadra(punti, pad, zMax) { // con la mappa ruotata i confini in lat/lon non bastano: si controlla sullo schermo e si corregge. Falso se non ci sta.
     function misura() {
@@ -611,15 +613,15 @@
     }
     m = misura(); // i limiti della mappa possono aver fermato lo spostamento: conta dove sono finiti i punti
     var c = map.getCenter(), lim = map.options.maxBounds && map._limitCenter ? map._limitCenter(c, map.getZoom(), map.options.maxBounds) : c; // i limiti riportano indietro la mappa un attimo dopo
-    if (map.latLngToContainerPoint(c).distanceTo(map.latLngToContainerPoint(lim)) > 12) return false;
-    return m.x0 >= pad.tl[0] - 12 && m.y0 >= pad.tl[1] - 12 && m.x1 <= pad.tl[0] + m.W + 12 && m.y1 <= pad.tl[1] + m.H + 12;
+    if (map.latLngToContainerPoint(c).distanceTo(map.latLngToContainerPoint(lim)) > 12) return 0;
+    return m.sc <= 1.6 ? 2 : 1; // 1: non ci sta tutto nemmeno alla distanza massima, ma è centrato
   }
   function isolato(v) { // un posto a cui per strada non si arriva: un'isola, o comunque oltre il mare e lontano dalla riva
     if (!G) return false;
     return v.punti.every(function (p) { var ag = aggancia(p); return !ag || (ag[0].oltre && ag[0].d > 300); });
   }
   function calcola() {
-    var ris = P.querySelector('.ris'); P.classList.remove('mini');
+    var ris = P.querySelector('.ris'); P.classList.remove('det');
     if (!scelti.da || !scelti.a) { ris.innerHTML = '<p class="nota">Scrivi una via, un civico, un luogo o una fermata. Per un punto preciso scegli «Scegli sulla mappa» fra i suggerimenti.</p>'; disegna(null); return; }
     if (!retePronta) { ris.innerHTML = '<p class="vuoto">Carico le strade…</p>'; tutto().then(calcola); return; }
     if (!calcola.ora) { ris.innerHTML = '<p class="vuoto">Calcolo il percorso…</p>'; clearTimeout(calcola.t); calcola.t = setTimeout(function () { calcola.ora = true; try { calcola(); } finally { calcola.ora = false; } }, 30); return; } // prima si vede «Calcolo…», poi si calcola
@@ -632,22 +634,22 @@
     if (pm < 60) h += '<p class="vuoto">Partenza e arrivo sono praticamente nello stesso punto.</p>';
     else if (piediMeglio) h += '<p class="vuoto"><b>Qui conviene andare a piedi</b>: circa ' + km(pm * DEVIA) + ', ' + min(pm) + '. ' + (x.bus.length ? 'Con il BRT:' : 'Il BRT qui non aiuta: per prenderlo cammineresti di più.') + '</p>';
     var civ = ['da', 'a'].filter(function (c) { return scelti[c].civMancante; }), vie = ['da', 'a'].filter(function (c) { return scelti[c].tipo === 'via' && !scelti[c].civMancante && scelti[c].punti.length > 5; });
-    if (civ.length) h += '<p class="nota">Il numero civico ' + civ.map(function (c) { return scelti[c].civMancante; }).join(' e ') + ' non è sulla nostra mappa: partiamo dal punto più comodo della strada. Per essere precisi usa «Scegli sulla mappa», o trascina A e B.</p>';
-    else if (vie.length) h += '<p class="nota">' + vie.map(function (c) { return esc(scelti[c].n); }).join(' e ') + (vie.length > 1 ? ' sono lunghe' : ' è lunga') + ': prendiamo il punto più comodo. Se sei altrove, scrivi il civico, usa «Scegli sulla mappa» o trascina ' + vie.map(function (c) { return c === 'da' ? 'A' : 'B'; }).join(' e ') + '.</p>';
-    if (['da', 'a'].some(function (c) { return scelti[c].spostato; })) h += '<p class="nota">Il punto scelto non è su una strada dove si cammina (mare, campi, aree chiuse): partiamo dalla strada più vicina.</p>';
-    if (pm >= 60 && !x.piedi) h += '<p class="nota">A piedi, per le strade che conosciamo, fra questi due punti non si passa: statali e strade vietate ai pedoni non le contiamo.</p>';
+    if (civ.length) h += '<p class="nota sec">Il numero civico ' + civ.map(function (c) { return scelti[c].civMancante; }).join(' e ') + ' non è sulla nostra mappa: partiamo dal punto più comodo della strada. Per essere precisi usa «Scegli sulla mappa», o trascina A e B.</p>';
+    else if (vie.length) h += '<p class="nota sec">' + vie.map(function (c) { return esc(scelti[c].n); }).join(' e ') + (vie.length > 1 ? ' sono lunghe' : ' è lunga') + ': prendiamo il punto più comodo. Se sei altrove, scrivi il civico, usa «Scegli sulla mappa» o trascina ' + vie.map(function (c) { return c === 'da' ? 'A' : 'B'; }).join(' e ') + '.</p>';
+    if (['da', 'a'].some(function (c) { return scelti[c].spostato; })) h += '<p class="nota sec">Il punto scelto non è su una strada dove si cammina (mare, campi, aree chiuse): partiamo dalla strada più vicina.</p>';
+    if (pm >= 60 && !x.piedi) h += '<p class="nota sec">A piedi, per le strade che conosciamo, fra questi due punti non si passa: statali e strade vietate ai pedoni non le contiamo.</p>';
     if (pm >= 60) x.bus.forEach(function (o, n) { h += racconta(o, n); });
-    if (pm >= 60 && (x.bus.length || x.piedi)) h += '<p><button type="button" class="perc-link">Copia il link di questo percorso</button></p>';
-    if (!piediMeglio && x.piedi && pm >= 60) h += '<p class="nota">Tutto a piedi: circa ' + km(pm * DEVIA) + ', ' + min(pm) + '.</p>';
-    h += '<details class="nota"><summary><b>È una simulazione</b>: come la calcoliamo</summary><p>Lavoriamo sulle fermate rilevate da Postilva, non un servizio del Comune né del gestore: il BRT non è ancora partito e orari e frequenze non sono pubblicati, quindi non diamo i tempi del bus. Per scegliere contiamo il bus a circa 18 km/h, 8 minuti di attesa a ogni salita e qualche minuto in più per ogni cambio: sono ipotesi nostre. A piedi: per le strade di OpenStreetMap, a passo normale (4,5 km/h); vicoli, scorciatoie e passaggi che lì mancano non li conosciamo. Ai Tamburi la Blu gira per le strade interne: lì la contiamo più lenta della Rossa. Quale capolinea dei Tamburi serva Lama e quale la Salinella non lo sappiamo.' + (KM ? ' Da lontano, per arrivare al BRT e per l\'ultimo tratto, proponiamo i bus Kyma di oggi (open data di Kyma Mobilità, dicembre 2026), contati a 15 km/h con un\'attesa pari a metà dell\'intervallo medio fra due corse feriali: quando partirà il BRT la rete dei bus verrà riorganizzata e queste linee possono cambiare.' : '') + ' Per un punto preciso usa «Scegli sulla mappa», o trascina A e B.</p></details>';
+    if (pm >= 60 && (x.bus.length || x.piedi)) h += '<p class="sec"><button type="button" class="perc-link">Copia il link di questo percorso</button></p>';
+    if (!piediMeglio && x.piedi && pm >= 60) h += '<p class="nota sec">Tutto a piedi: circa ' + km(pm * DEVIA) + ', ' + min(pm) + '.</p>';
+    h += '<details class="nota sec"><summary><b>È una simulazione</b>: come la calcoliamo</summary><p>Lavoriamo sulle fermate rilevate da Postilva, non un servizio del Comune né del gestore: il BRT non è ancora partito e orari e frequenze non sono pubblicati, quindi non diamo i tempi del bus. Per scegliere contiamo il bus a circa 18 km/h, 8 minuti di attesa a ogni salita e qualche minuto in più per ogni cambio: sono ipotesi nostre. A piedi: per le strade di OpenStreetMap, a passo normale (4,5 km/h); vicoli, scorciatoie e passaggi che lì mancano non li conosciamo. Ai Tamburi la Blu gira per le strade interne: lì la contiamo più lenta della Rossa. Quale capolinea dei Tamburi serva Lama e quale la Salinella non lo sappiamo.' + (KM ? ' Da lontano, per arrivare al BRT e per l\'ultimo tratto, proponiamo i bus Kyma di oggi (open data di Kyma Mobilità, dicembre 2026), contati a 15 km/h con un\'attesa pari a metà dell\'intervallo medio fra due corse feriali: quando partirà il BRT la rete dei bus verrà riorganizzata e queste linee possono cambiare.' : '') + ' Per un punto preciso usa «Scegli sulla mappa», o trascina A e B.</p></details>';
     ris.innerHTML = h; ris.scrollTop = 0;
     disegna(pm < 60 ? null : x.bus[0] || x.piedi);
   }
   P.querySelector('.ris').addEventListener('click', function (e) {
     if (e.target.closest('.perc-link')) { copiaLink(); return; }
-    var b = e.target.closest('.perc-f'); if (b) { e.stopPropagation(); var id = b.getAttribute('data-f'); if (!largo.matches) P.classList.add('mini'); apri(id, true); return; }
+    var b = e.target.closest('.perc-f'); if (b) { e.stopPropagation(); var id = b.getAttribute('data-f'); if (!largo.matches) P.classList.remove('det'); apri(id, true); return; }
     var op = e.target.closest('.op'); if (!op || !risultato) return;
-    if (!largo.matches && (P.classList.contains('mini') || op.classList.contains('on'))) { P.classList.toggle('mini'); disegna(risultato[+op.getAttribute('data-n')]); return; }
+    if (!largo.matches) { if (P.classList.contains('det')) return; P.querySelectorAll('.op').forEach(function (x) { x.classList.toggle('on', x === op); }); P.classList.add('det'); P.querySelector('.ris').scrollTop = 0; disegna(risultato[+op.getAttribute('data-n')]); return; }
     P.querySelectorAll('.op').forEach(function (x) { x.classList.toggle('on', x === op); }); disegna(risultato[+op.getAttribute('data-n')]);
   });
   // link da condividere: ?da=lat,lon|nome&a=lat,lon|nome. Chi lo apre trova il percorso già calcolato.
