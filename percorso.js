@@ -15,6 +15,15 @@
   var FATICA = 1.5, PASSO = PIEDI / FATICA;
   var VBRT = 17000 / 60, OGNI = [5, 10], PERDITA = 40 / 60; // BRT: media del Comune (m/min), intervalli di progetto, perdita a ogni fermata (ipotesi nostra)
   function minArco(ar) { return ar.m * (ar.tam ? 1.6 : 1) / R.marcia + (ar.st ? PERDITA : 0); }
+  // ---------- forbice dei tempi del BRT (21/12/2026) ----------
+  // Il BRT non è partito: per ogni tratto due tempi, calcolati da noi fermata per fermata (partenza da fermo, limite della strada, curve,
+  // rotatorie, semafori noti a OpenStreetMap, sosta). Il più breve: corsia libera e precedenza ai semafori («come promesso»); il più lungo:
+  // nel traffico come un bus di oggi. Ipotesi nostre, non misure; il più lungo non è tarato su tempi veri.
+  // TEMPI: per linea e senso, per ogni pezzo di tracciato (nell'ordine di unisci): [lunghezza, [metri, secondi min, secondi max], …] a ogni fermata.
+  // Si rigenera con tempi_tabella.py (repo di lavoro) ogni volta che cambiano fermate o tracciati; se le lunghezze non tornano si usa minArco.
+  var TEMPI = {"RA":[[21350,[0,0,0],[340,61,76],[655,119,148],[1220,221,279],[1600,298,381],[1905,366,468],[2225,432,555],[2750,532,700],[3300,612,823],[3805,713,969],[5120,895,1175],[5395,950,1243],[6205,1048,1366],[8865,1303,1670],[9140,1368,1751],[9745,1461,1866],[10280,1561,2004],[11200,1683,2153],[11895,1779,2270],[12285,1859,2372],[13790,2058,2627],[14295,2151,2739],[14765,2220,2832],[15280,2304,2961],[16020,2419,3154],[17080,2557,3356],[17675,2673,3528],[18260,2770,3654],[19005,2888,3814],[20010,3002,3963],[21350,3202,4239]]],"RR":[[21050,[0,0,0],[1320,185,252],[2325,297,399],[3065,407,549],[3680,500,673],[4100,589,801],[4930,706,962],[5635,821,1128],[5995,893,1238],[6715,1003,1380],[7070,1079,1532],[7475,1158,1692],[7970,1279,1846],[8385,1344,1931],[8635,1398,1999],[9130,1485,2113],[9820,1581,2229],[10830,1715,2413],[11315,1800,2515],[11910,1896,2633],[12185,1962,2714],[14790,2212,3013],[15455,2303,3122],[15930,2372,3210],[17315,2560,3423],[17830,2659,3562],[18305,2733,3678],[18830,2833,3823],[19150,2899,3910],[19485,2971,4001],[19915,3050,4107],[20400,3148,4230],[20710,3206,4301],[21050,3266,4377]]],"BA":[[16430,[0,0,0],[600,92,114],[680,133,165],[1010,201,248],[1310,258,318],[1935,354,437],[1985,389,489],[2355,457,578],[3860,658,836],[4330,741,938],[4805,811,1031],[5315,895,1160],[5505,957,1280],[6205,1072,1440],[6435,1130,1530],[6900,1209,1672],[7235,1283,1793],[7495,1357,1928],[7880,1427,2040],[8260,1493,2140],[8710,1568,2243],[8960,1632,2329],[9655,1751,2492],[10180,1831,2598],[10815,1925,2716],[11230,1999,2814],[12020,2116,2961],[12990,2246,3118],[13570,2323,3215],[13980,2394,3309],[14420,2461,3400],[14790,2523,3482],[15325,2607,3599],[15625,2674,3688],[16150,2757,3788],[16280,2801,3842],[16430,2831,3873]],[2045,[0,0,0],[270,53,66],[760,142,174],[1170,216,274],[1555,287,364],[1930,353,448],[2045,374,476]],[925,[0,0,0],[425,80,99],[925,138,174]]],"BR":[[16205,[0,0,0],[95,35,45],[485,106,128],[840,174,212],[1065,231,289],[1605,316,408],[2055,383,497],[2505,457,602],[2980,534,700],[3530,609,795],[4495,739,950],[5215,849,1083],[5630,924,1182],[6190,1012,1290],[6800,1099,1406],[7275,1181,1524],[7705,1252,1622],[8175,1331,1738],[8645,1432,1879],[8905,1505,2014],[9245,1580,2136],[9705,1675,2301],[9935,1736,2397],[10750,1845,2527],[11255,1934,2639],[11770,2016,2743],[12130,2092,2896],[12530,2172,3055],[13025,2293,3210],[13445,2358,3296],[13690,2411,3363],[14140,2488,3464],[14185,2523,3514],[14880,2626,3641],[15100,2687,3736],[16205,2841,3928]],[2075,[0,0,0],[115,41,57],[490,107,142],[875,177,231],[1240,246,324],[1880,353,455],[2075,386,489]],[950,[0,0,0],[50,31,41],[515,112,145],[950,190,244]]]};
+  function tempoA(t, o, c) { for (var i = 1; i < t.length; i++) if (t[i][0] >= o || i === t.length - 1) { var a = t[i - 1], b = t[i], f = b[0] > a[0] ? Math.max(0, Math.min(1, (o - a[0]) / (b[0] - a[0]))) : 1; return a[c] + f * (b[c] - a[c]); } return 0; }
+  function forbice(ar) { var t = R.tempi[ar.pz]; if (!t) { var x = minArco(ar); return [x, x]; } return [1, 2].map(function (c) { return (tempoA(t, ar.o2, c) - tempoA(t, ar.o1, c)) / 60; }); }
   var BUSK = 250, KLONTANO = 700, KVICINO = 350, KPIEDI = 1500, KZONA = 3;
   function attesaK(p) {
     if (Q && p.dep.length) { // giorno e ora scelti: quante corse partono fra un'ora prima e due ore dopo; nessuna = quel bus non c'è
@@ -40,7 +49,7 @@
   }
   function punta(m) { return Q.fer && PUNTA.some(function (x) { return m >= x[0] && m < x[1]; }); }
   function hhmm(m) { m = Math.round(m); var h = Math.floor(m / 60) % 24; return h + ':' + ('0' + (m % 60)).slice(-2); }
-  function orari(o) { // il viaggio nel tempo: a ogni tratto l'ora, l'attesa, l'arrivo
+  function orari(o, lento) { // il viaggio nel tempo: a ogni tratto l'ora, l'attesa, l'arrivo; lento = 0 col tempo più breve del BRT, 1 col più lungo
     var t = Q.min, info = [], fuori = false, manca = null;
     o.tratti.forEach(function (x) {
       if (x.t === 'piedi') { info.push({ da: t }); t += piedi(x.m); return; }
@@ -52,7 +61,7 @@
       }
       if (t < SERVIZIO[0] || t > SERVIZIO[1]) fuori = true;
       var p = punta(t), at = OGNI[p ? 0 : 1] / (insieme(x) ? 4 : 2);
-      info.push({ attesa: at, punta: p, sali: t + at }); t += at + x.min;
+      info.push({ attesa: at, punta: p, sali: t + at }); t += at + (x.fb ? x.fb[lento ? 1 : 0] : x.min);
     });
     return { arr: t, info: info, fuori: fuori, manca: manca };
   }
@@ -178,7 +187,7 @@
   var R = null;
   function rete() {
     if (R) return R;
-    R = { archi: {}, bus: {}, pezzi: {} };
+    R = { archi: {}, bus: {}, pezzi: {}, tempi: {} };
     KEYS.forEach(function (k) {
       var parti = unisci((D[k] || []).concat(D[k + 's'] || [])), cums = parti.map(cumula), nodi = parti.map(function () { return []; });
       var lin = k[0], v = k[1];
@@ -192,6 +201,7 @@
       }); });
       parti.forEach(function (p, i) {
         R.pezzi[k + i] = { path: p, cum: cums[i] };
+        var tt = TEMPI[k] && TEMPI[k][i]; if (tt && Math.abs(tt[0] - cums[i][cums[i].length - 1]) < 40) R.tempi[k + i] = [[0, 0, 0]].concat(tt.slice(1)); else if (window.console) console.warn('tempi: pezzo ' + k + i + ' senza tabella');
         var n = nodi[i].sort(function (a, b) { return a.o - b.o; });
         n.forEach(function (x) { if (x.f) R.bus[x.id] = { f: x.f, k: k }; });
         for (var a = 0; a < n.length - 1; a++) {
@@ -297,8 +307,8 @@
     var out = [], bus = null;
     passi.forEach(function (s) {
       if (s.t === 'piedi') { var w = viaPiedi(s), u = out[out.length - 1]; if (u && u.t === 'piedi') { u.m += w.m; u.a = w.a; u.f = s.f; u.geo = u.geo.concat(w.geo); } else out.push({ t: 'piedi', m: w.m, da: w.da, a: w.a, f: s.f, geo: w.geo }); }
-      else if (s.t === 'sali') { bus = { t: 'bus', k: s.k, da: s.f, ferm: 0, m: 0, min: 0, geo: [] }; out.push(bus); }
-      else if (s.t === 'bus') { bus.m += s.ar.m; bus.min += minArco(s.ar); if (R.bus[s.ar.a]) bus.ferm++; var pz = R.pezzi[s.ar.pz]; bus.geo = bus.geo.concat(pezzo(pz.path, pz.cum, s.ar.o1, s.ar.o2)); }
+      else if (s.t === 'sali') { bus = { t: 'bus', k: s.k, da: s.f, ferm: 0, m: 0, min: 0, fb: [0, 0], geo: [] }; out.push(bus); }
+      else if (s.t === 'bus') { bus.m += s.ar.m; bus.min += minArco(s.ar); var fb = forbice(s.ar); bus.fb[0] += fb[0]; bus.fb[1] += fb[1]; if (R.bus[s.ar.a]) bus.ferm++; var pz = R.pezzi[s.ar.pz]; bus.geo = bus.geo.concat(pezzo(pz.path, pz.cum, s.ar.o1, s.ar.o2)); }
       else if (s.t === 'scendi') { bus.a = s.f; }
       else if (s.t === 'ksali') { bus = { t: 'kyma', p: s.p, i0: s.i, i1: s.i, m: 0, geo: [] }; out.push(bus); }
       else if (s.t === 'kbus') { var pk = KM.p[s.p]; bus.i1 = s.i + 1; bus.m += pk.cum[s.i + 1] - pk.cum[s.i]; bus.geo = bus.geo.concat(pk.g.slice(pk.v[s.i], pk.v[s.i + 1] + 1)); }
@@ -488,28 +498,30 @@
   var P = document.createElement('section'); P.id = 'perc'; P.hidden = true; P.setAttribute('aria-label', 'Come ci arrivo: percorso fra due punti di Taranto');
   function campo(c, t) { return '<div class="cmp ' + c + '"><label for="perc-' + c + '">' + t + '</label><input id="perc-' + c + '" placeholder="' + t + ': via, civico, luogo" enterkeyhint="' + (c === 'da' ? 'next' : 'search') + '" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="canc" data-c="' + c + '" aria-label="Cancella" hidden>×</button><ul class="sug" hidden></ul></div>'; }
   P.innerHTML = '<div class="pt"><button type="button" class="ind"><span aria-hidden="true">←</span> Torna alla mappa</button><b>Come ci arrivo?</b><button type="button" class="azzera" hidden>Azzera</button><button type="button" class="x" aria-label="Chiudi">×</button></div>' +
-    '<form autocomplete="off" onsubmit="return false"><span class="rot" aria-hidden="true"><i>A</i><i>B</i></span>' + campo('da', 'Parto da') + '<button type="button" class="scambia" aria-label="Scambia partenza e arrivo" title="Scambia">⇅</button>' + campo('a', 'Vado a') + '</form><div class="quando"><button type="button" class="q-b" aria-expanded="false"><span aria-hidden="true">◷</span> <span class="q-t">Parti adesso</span></button><div class="q-s" hidden><select class="q-g" aria-label="Giorno"></select><input type="time" class="q-o" aria-label="Ora" step="300"><button type="button" class="q-ora">Adesso</button></div></div><div class="ris" aria-live="polite"></div>';
+    '<form autocomplete="off" onsubmit="return false"><span class="rot" aria-hidden="true"><i>A</i><i>B</i></span>' + campo('da', 'Parto da') + '<button type="button" class="scambia" aria-label="Scambia partenza e arrivo" title="Scambia">⇅</button>' + campo('a', 'Vado a') + '</form><div class="quando"><button type="button" class="q-b" aria-expanded="false"><span aria-hidden="true">◷</span> <span class="q-t">Parti adesso</span></button><div class="q-s" hidden><select class="q-g" aria-label="Giorno feriale o festivo"></select><input type="time" class="q-o" aria-label="Ora" step="300"><button type="button" class="q-ora">Adesso</button></div></div><div class="ris" aria-live="polite"></div>';
   document.body.appendChild(P);
-  // giorno e ora: «Parti adesso», oppure uno dei prossimi sette giorni a un'ora scelta
-  var GIORNI = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
-  function nomeGiorno(d) { var o = new Date(); o.setHours(0, 0, 0, 0); var x = new Date(d); x.setHours(0, 0, 0, 0); var n = Math.round((x - o) / 864e5); return n === 0 ? 'oggi' : n === 1 ? 'domani' : GIORNI[x.getDay()] + ' ' + x.getDate(); }
+  // giorno e ora: «Parti adesso», oppure un'ora scelta in un giorno feriale o festivo (21/12/2026: «alle persone non interessa scegliere il giorno»).
+  // Dentro, «quando» resta una data: oggi se è del tipo scelto, altrimenti il primo giorno di quel tipo; così orari Kyma e link non cambiano.
+  function feriale(d) { return contesto(d).fer; }
   function mostraQuando() {
-    P.querySelector('.q-t').textContent = quando ? 'Parti ' + nomeGiorno(quando) + ' alle ' + hhmm(quando.getHours() * 60 + quando.getMinutes()) : 'Parti adesso';
-    var g = P.querySelector('.q-g'), oggi = new Date(); g.innerHTML = '';
-    for (var i = 0; i < 7; i++) { var d = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() + i), op = document.createElement('option'); op.value = i; op.textContent = nomeGiorno(d).replace(/^./, function (c) { return c.toUpperCase(); }); g.appendChild(op); }
-    var r = quando || oggi; g.value = Math.max(0, Math.min(6, Math.round((new Date(r.getFullYear(), r.getMonth(), r.getDate()) - new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate())) / 864e5)));
+    P.querySelector('.q-t').textContent = quando ? 'Parti alle ' + hhmm(quando.getHours() * 60 + quando.getMinutes()) + ' · ' + (feriale(quando) ? 'feriale' : 'festivo') : 'Parti adesso';
+    var g = P.querySelector('.q-g'), r = quando || new Date();
+    if (!g.options.length) [['fer', 'Feriale'], ['fest', 'Festivo']].forEach(function (x) { var op = document.createElement('option'); op.value = x[0]; op.textContent = x[1]; g.appendChild(op); });
+    g.value = feriale(r) ? 'fer' : 'fest';
     P.querySelector('.q-o').value = ('0' + r.getHours()).slice(-2) + ':' + ('0' + r.getMinutes()).slice(-2);
   }
   function leggiQuando() {
-    var i = +P.querySelector('.q-g').value, h = (P.querySelector('.q-o').value || '').split(':'), o = new Date();
-    if (h.length < 2) return; quando = new Date(o.getFullYear(), o.getMonth(), o.getDate() + i, +h[0], +h[1]); mostraQuando(); calcola();
+    var fer = P.querySelector('.q-g').value === 'fer', h = (P.querySelector('.q-o').value || '').split(':'), o = new Date(), d = null;
+    if (h.length < 2) return;
+    for (var i = 0; i < 15 && !d; i++) { var x = new Date(o.getFullYear(), o.getMonth(), o.getDate() + i, +h[0], +h[1]); if (feriale(x) === fer) d = x; }
+    quando = d || new Date(o.getFullYear(), o.getMonth(), o.getDate(), +h[0], +h[1]); mostraQuando(); calcola();
   }
   // Avvertenze (Antonio, 21/12/2026): si aprono la prima volta che si usa «Come ci arrivo?» su questo dispositivo, poi a richiesta.
   var AV = document.createElement('div'); AV.id = 'perc-avv'; AV.hidden = true; AV.setAttribute('role', 'dialog'); AV.setAttribute('aria-modal', 'true'); AV.setAttribute('aria-labelledby', 'perc-avv-t');
   AV.innerHTML = '<i class="man"></i><h4 id="perc-avv-t">Prima di partire</h4><div class="avv-c">' +
     '<p><b>È una simulazione di Postilva</b>, non un servizio del Comune, di Kyma Mobilità o del gestore. Il BRT non è ancora in servizio: indicazioni e tempi sono una prova per prendere confidenza con linee e fermate.</p>' +
     '<h5>Fermate e linee</h5><p>Le fermate sono quelle che abbiamo visto sul posto (ultimo giro: 13 dicembre 2026), non un elenco ufficiale, che non è pubblicato. Posizioni, sensi di marcia e ordine delle fermate possono essere sbagliati. Quale capolinea dei Tamburi serva Lama e quale la Salinella non lo sappiamo.</p>' +
-    '<h5>Tempi del BRT: una stima</h5><p>Partiamo dai valori di progetto del Comune (<a href="' + 'https://www.autobusweb.com/wp-content/uploads/2024/10/Comune-di-Taranto_presentazione_29_10_2024.pdf' + '" target="_blank" rel="noopener">presentazione del 29 ottobre 2024</a>): in media 17 km/h, su ogni linea un bus ogni 5 minuti nelle ore di punta e ogni 10 fuori punta. Sono ipotesi nostre: le ore di punta (7-9 e 17-19 nei feriali), il servizio dalle 6 alle 23 e la velocità di ogni tratto (40 secondi persi a ogni fermata, la Blu più lenta ai Tamburi). Traffico, semafori e ritardi non li conosciamo.</p>' +
+    '<h5>Tempi del BRT: due numeri</h5><p>Il BRT non è partito e nessuno sa quanto ci metterà davvero. Per questo diamo due tempi: il più breve vale se la corsia riservata e la precedenza ai semafori funzionano come promesso; il più lungo se il BRT resta nel traffico come un bus di oggi. Li calcoliamo noi, fermata per fermata, da com\'è fatta la strada: sono ipotesi nostre, non misure, e il più lungo non è ancora confrontato con tempi veri. Per l\'attesa usiamo i valori di progetto del Comune (<a href="' + 'https://www.autobusweb.com/wp-content/uploads/2024/10/Comune-di-Taranto_presentazione_29_10_2024.pdf' + '" target="_blank" rel="noopener">presentazione del 29 ottobre 2024</a>): su ogni linea un bus ogni 5 minuti nelle ore di punta e ogni 10 fuori punta. Le ore di punta (7-9 e 17-19 nei feriali) e il servizio dalle 6 alle 23 sono ipotesi nostre.</p>' +
     '<h5>Bus Kyma</h5><p>Per avvicinarsi al BRT da lontano usiamo le linee e gli orari Kyma di oggi (open data, dicembre 2026). Quando partirà il BRT la rete dei bus verrà riorganizzata; ritardi, scioperi e variazioni non li vediamo.</p>' +
     '<h5>A piedi</h5><p>Seguiamo le strade di OpenStreetMap a passo normale (4,5 km/h). Scorciatoie e passaggi che lì mancano non li conosciamo; marciapiedi, scale e barriere non sono verificati.</p>' +
     '<h5>La tua posizione</h5><p>Se la usi, resta sul telefono: il calcolo si fa tutto qui, senza mandarla a nessuno.</p>' +
@@ -655,10 +667,10 @@
   }
   function racconta(o, n) {
     var cam = function (q) { return q.tratti.reduce(function (s, t) { return s + (t.t === 'piedi' ? t.m : 0); }, 0); }, mezzi = function (q) { return q.tratti.filter(function (t) { return t.t !== 'piedi'; }); };
-    var mz = mezzi(o), aPiedi = cam(o), et = '', oo = orari(o);
+    var mz = mezzi(o), aPiedi = cam(o), et = '', oo = orari(o, 0), ol = orari(o, 1), d0 = Math.round(oo.arr - Q.min), d1 = Math.round(ol.arr - Q.min), manca = oo.manca || ol.manca, fuori = oo.fuori || ol.fuori;
     if (risultato && risultato.length > 1) { var p0 = risultato[0]; et = n === 0 ? 'Consigliato' : mz.length < mezzi(p0).length ? 'Meno cambi' : aPiedi < cam(p0) - 80 ? 'Meno a piedi' : 'Alternativa'; }
     var h = '<div class="op' + (n === 0 ? ' on' : '') + '" data-n="' + n + '"><h3>' + (et ? '<em>' + et + '</em>' : '') + '<span class="lin">' + mz.map(cip).join('<span class="fr" aria-hidden="true">›</span>') + '</span>' +
-      '<span class="som"><b class="tempo">' + (oo.manca ? 'Il bus ' + esc(oo.manca) + ' a quest\'ora non passa più' : oo.fuori ? 'Orari del BRT non pubblicati a quest\'ora' : 'Arrivi verso le ' + hhmm(oo.arr) + ' <span class="dur">(' + ore(Math.round(oo.arr - Q.min)) + ')</span>') + '</b> · ' + (mz.length > 1 ? (mz.length - 1) + (mz.length > 2 ? ' cambi' : ' cambio') : 'Senza cambi') + ' · ' + km(aPiedi * DEVIA) + ' a piedi</span></h3><button type="button" class="det-b">Vedi i dettagli <span aria-hidden="true">→</span></button><ol>';
+      '<span class="som"><b class="tempo">' + (manca ? 'Il bus ' + esc(manca) + ' a quest\'ora non passa più' : fuori ? 'Orari del BRT non pubblicati a quest\'ora' : d1 > d0 ? 'Arrivi fra le ' + hhmm(oo.arr) + ' e le ' + hhmm(ol.arr) + ' <span class="dur">(' + (d1 < 60 ? d0 + '–' + d1 + ' min' : ore(d0) + ' – ' + ore(d1)) + ')</span>' : 'Arrivi verso le ' + hhmm(oo.arr) + ' <span class="dur">(' + ore(d0) + ')</span>') + '</b> · ' + (mz.length > 1 ? (mz.length - 1) + (mz.length > 2 ? ' cambi' : ' cambio') : 'Senza cambi') + ' · ' + km(aPiedi * DEVIA) + ' a piedi</span></h3><button type="button" class="det-b">Vedi i dettagli <span aria-hidden="true">→</span></button><ol>';
     h += '<li class="capo"><i>A</i><b>' + esc(scelti.da.n) + '</b></li>';
     var kOggi = [];
     o.tratti.forEach(function (t, i) {
@@ -669,11 +681,11 @@
         h += '<li class="p"><span class="az">A piedi</span> ' + km(t.m * DEVIA) + ' · ' + min(t.m) + (lungo ? '<small>' + (ultimo ? 'Il BRT non arriva più vicino.' : 'Il BRT non arriva più vicino di così.') + '</small>' : '') + '</li>';
       } else if (t.t === 'kyma') {
         var pk = KM.p[t.p], fm = t.i1 - t.i0; if (kOggi.indexOf(pk.l) < 0) kOggi.push(pk.l);
-        h += '<li class="K"><i></i><span class="az">' + (prima && prima.t === 'bus' ? 'Scendi e sali a' : 'Sali a') + '</span> <b>' + esc(KM.f[pk.s[t.i0]].n) + '</b><span class="dir">' + cip(t) + ' verso ' + esc(capoK(pk.verso)) + '</span><small>' + ferm(fm) + ' · ' + km(t.m) + (oo.info[i].parte !== undefined ? '<br>parte alle <b>' + hhmm(oo.info[i].parte) + '</b> (orario Kyma)' + (oo.info[i].attesa >= 1 ? ', aspetti ' + ore(Math.round(oo.info[i].attesa)) : '') : '') + '</small></li>';
+        h += '<li class="K"><i></i><span class="az">' + (prima && prima.t === 'bus' ? 'Scendi e sali a' : 'Sali a') + '</span> <b>' + esc(KM.f[pk.s[t.i0]].n) + '</b><span class="dir">' + cip(t) + ' verso ' + esc(capoK(pk.verso)) + '</span><small>' + ferm(fm) + ' · ' + km(t.m) + (oo.info[i].parte !== undefined && ol.info[i].parte !== undefined ? (ol.info[i].parte > oo.info[i].parte + .5 ? '<br>parte alle <b>' + hhmm(oo.info[i].parte) + '</b> o alle <b>' + hhmm(ol.info[i].parte) + '</b> (orario Kyma), secondo quanto ci mette il BRT' : '<br>parte alle <b>' + hhmm(oo.info[i].parte) + '</b> (orario Kyma)' + (oo.info[i].attesa >= 1 ? ', aspetti ' + ore(Math.round(oo.info[i].attesa)) : '')) : '') + '</small></li>';
         h += '<li class="giu K"><i></i><span class="az">Scendi a</span> <b>' + esc(KM.f[pk.s[t.i1]].n) + '</b></li>';
       } else {
         var c = insieme(t) ? 'RB' : t.k[0], cambio = prima && prima.t === 'bus';
-        h += '<li class="' + c + '"><i></i><span class="az">' + (cambio ? 'Cambia a' : 'Sali a') + '</span> ' + fer(t.da) + '<span class="dir">' + (insieme(t) ? linea(t) : cip(t) + ' ' + verso(t.k, t.a)) + '</span><small>' + (insieme(t) ? dettaglio(t) : ferm(t.ferm) + ' · ' + km(t.m)) + ' · circa ' + Math.round(t.min) + ' min a bordo' + (oo.fuori ? '' : '<br>sali verso le ' + hhmm(oo.info[i].sali) + ' (stima: ' + (oo.info[i].punta ? 'ora di punta, un bus ogni 5 min' : 'fuori punta, un bus ogni 10 min') + ')') + '</small></li>';
+        h += '<li class="' + c + '"><i></i><span class="az">' + (cambio ? 'Cambia a' : 'Sali a') + '</span> ' + fer(t.da) + '<span class="dir">' + (insieme(t) ? linea(t) : cip(t) + ' ' + verso(t.k, t.a)) + '</span><small>' + (insieme(t) ? dettaglio(t) : ferm(t.ferm) + ' · ' + km(t.m)) + ' · ' + (Math.round(t.fb[1]) > Math.round(t.fb[0]) ? 'fra ' + Math.max(1, Math.round(t.fb[0])) + ' e ' + Math.round(t.fb[1]) : 'circa ' + Math.max(1, Math.round(t.fb[0]))) + ' min a bordo' + (fuori || manca ? '' : '<br>sali ' + (Math.round(ol.info[i].sali) > Math.round(oo.info[i].sali) ? 'fra le ' + hhmm(oo.info[i].sali) + ' e le ' + hhmm(ol.info[i].sali) : 'verso le ' + hhmm(oo.info[i].sali)) + ' (stima: ' + (oo.info[i].punta ? 'ora di punta, un bus ogni 5 min' : 'fuori punta, un bus ogni 10 min') + ')') + '</small></li>';
         if (!dopo || dopo.t !== 'bus') h += '<li class="giu ' + c + '"><i></i><span class="az">Scendi a</span> ' + fer(t.a) + '</li>';
       }
     });
