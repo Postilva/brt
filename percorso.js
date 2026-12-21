@@ -13,6 +13,8 @@
   // Un minuto a piedi pesa più di un minuto seduti sul bus: nella scelta (non nei minuti mostrati) il cammino conta una volta e mezza.
   // Senza, chi è al capolinea di via Lisippo veniva mandato a piedi 750 m più avanti a prendere la stessa linea (21/12/2026).
   var FATICA = 1.5, PASSO = PIEDI / FATICA;
+  var VBRT = 17000 / 60, OGNI = [5, 10], PERDITA = 40 / 60; // BRT: media del Comune (m/min), intervalli di progetto, perdita a ogni fermata (ipotesi nostra)
+  function minArco(ar) { return ar.m * (ar.tam ? 1.6 : 1) / R.marcia + (ar.st ? PERDITA : 0); }
   var BUSK = 250, KLONTANO = 700, KVICINO = 350, KPIEDI = 1500, KZONA = 3;
   function attesaK(p) {
     if (Q && p.dep.length) { // giorno e ora scelti: quante corse partono fra un'ora prima e due ore dopo; nessuna = quel bus non c'è
@@ -50,7 +52,7 @@
       }
       if (t < SERVIZIO[0] || t > SERVIZIO[1]) fuori = true;
       var p = punta(t), at = OGNI[p ? 0 : 1] / (insieme(x) ? 4 : 2);
-      info.push({ attesa: at, punta: p, sali: t + at }); t += at + x.m / VBRT;
+      info.push({ attesa: at, punta: p, sali: t + at }); t += at + x.min;
     });
     return { arr: t, info: info, fuori: fuori, manca: manca };
   }
@@ -197,10 +199,15 @@
           // ai Tamburi la Blu gira per le strade interne: la contiamo più lenta della Rossa (Antonio, 20/12/2026)
           var tam = lin === 'B' && [n[a], n[a + 1]].some(function (x) { return x.f && /^Tamburi/.test(D.f[x.f].q); }) && [n[a], n[a + 1]].every(function (x) { return !x.f || /^Tamburi/.test(D.f[x.f].q); });
           // a parità di strada la Rossa prima della Blu (Antonio: «ai Tamburi sempre meglio la Rossa, è più veloce»)
-          (R.archi[n[a].id] = R.archi[n[a].id] || []).push({ a: n[a + 1].id, c: m / BUS * (tam ? 1.6 : 1) + (n[a + 1].f ? SOSTA : 0) + (lin === 'B' ? .02 : 0), m: m, k: k, pz: k + i, o1: n[a].o, o2: n[a + 1].o });
+          (R.archi[n[a].id] = R.archi[n[a].id] || []).push({ a: n[a + 1].id, c: m / BUS * (tam ? 1.6 : 1) + (n[a + 1].f ? SOSTA : 0) + (lin === 'B' ? .02 : 0), m: m, k: k, pz: k + i, o1: n[a].o, o2: n[a + 1].o, tam: tam, st: !!n[a + 1].f });
         }
       });
     });
+    // Velocità per tratto (Antonio, 21/12/2026): marcia + una perdita fissa a ogni fermata (frenata, salita e discesa, ripartenza),
+    // ai Tamburi la Blu 1,6 volte più lenta. La velocità di marcia si ricava perché la media su tutta la rete faccia i 17 km/h
+    // dichiarati dal Comune: così dove le fermate sono fitte (Borgo, Tamburi) si va più piano, sui tratti lunghi più forte.
+    var L = 0, Lt = 0, S = 0; Object.keys(R.archi).forEach(function (id) { R.archi[id].forEach(function (ar) { L += ar.m; if (ar.tam) Lt += ar.m; if (ar.st) S++; }); });
+    R.marcia = (L + .6 * Lt) / (L / VBRT - S * PERDITA);
     return R;
   }
   function corsa(k, da, a) { // strada fatta sulla linea k fra due fermate, se la linea le serve in quest'ordine
@@ -290,8 +297,8 @@
     var out = [], bus = null;
     passi.forEach(function (s) {
       if (s.t === 'piedi') { var w = viaPiedi(s), u = out[out.length - 1]; if (u && u.t === 'piedi') { u.m += w.m; u.a = w.a; u.f = s.f; u.geo = u.geo.concat(w.geo); } else out.push({ t: 'piedi', m: w.m, da: w.da, a: w.a, f: s.f, geo: w.geo }); }
-      else if (s.t === 'sali') { bus = { t: 'bus', k: s.k, da: s.f, ferm: 0, m: 0, geo: [] }; out.push(bus); }
-      else if (s.t === 'bus') { bus.m += s.ar.m; if (R.bus[s.ar.a]) bus.ferm++; var pz = R.pezzi[s.ar.pz]; bus.geo = bus.geo.concat(pezzo(pz.path, pz.cum, s.ar.o1, s.ar.o2)); }
+      else if (s.t === 'sali') { bus = { t: 'bus', k: s.k, da: s.f, ferm: 0, m: 0, min: 0, geo: [] }; out.push(bus); }
+      else if (s.t === 'bus') { bus.m += s.ar.m; bus.min += minArco(s.ar); if (R.bus[s.ar.a]) bus.ferm++; var pz = R.pezzi[s.ar.pz]; bus.geo = bus.geo.concat(pezzo(pz.path, pz.cum, s.ar.o1, s.ar.o2)); }
       else if (s.t === 'scendi') { bus.a = s.f; }
       else if (s.t === 'ksali') { bus = { t: 'kyma', p: s.p, i0: s.i, i1: s.i, m: 0, geo: [] }; out.push(bus); }
       else if (s.t === 'kbus') { var pk = KM.p[s.p]; bus.i1 = s.i + 1; bus.m += pk.cum[s.i + 1] - pk.cum[s.i]; bus.geo = bus.geo.concat(pk.g.slice(pk.v[s.i], pk.v[s.i + 1] + 1)); }
@@ -611,7 +618,7 @@
   // BRT: valori di progetto del Comune (presentazione del 29/10/2024): velocità non inferiore a 17 km/h (pag. 8); su ogni linea un bus ogni
   // 5 minuti nelle ore di punta e ogni 10 fuori punta (pag. 11). Attesa media = metà dell'intervallo; dove passano Rossa e Blu, la metà ancora.
   // Bus Kyma: orari del GTFS (vedi orari()).
-  var VBRT = 17000 / 60, OGNI = [5, 10];
+
   function ore(x) { return x < 60 ? x + ' min' : Math.floor(x / 60) + ' h' + (x % 60 ? ' ' + x % 60 + ' min' : ''); }
   function ferm(x) { return x + ' fermat' + (x === 1 ? 'a' : 'e'); }
   function cip(t) { // l'etichetta della linea, nei colori della mappa
@@ -639,7 +646,7 @@
         h += '<li class="giu K"><i></i><span class="az">Scendi a</span> <b>' + esc(KM.f[pk.s[t.i1]].n) + '</b></li>';
       } else {
         var c = insieme(t) ? 'RB' : t.k[0], cambio = prima && prima.t === 'bus';
-        h += '<li class="' + c + '"><i></i><span class="az">' + (cambio ? 'Cambia a' : 'Sali a') + '</span> ' + fer(t.da) + '<span class="dir">' + (insieme(t) ? linea(t) : cip(t) + ' ' + verso(t.k, t.a)) + '</span><small>' + (insieme(t) ? dettaglio(t) : ferm(t.ferm) + ' · ' + km(t.m)) + ' · circa ' + Math.round(t.m / VBRT) + ' min a bordo' + (oo.fuori ? '' : '<br>sali verso le ' + hhmm(oo.info[i].sali) + ' (stima: ' + (oo.info[i].punta ? 'ora di punta, un bus ogni 5 min' : 'fuori punta, un bus ogni 10 min') + ')') + '</small></li>';
+        h += '<li class="' + c + '"><i></i><span class="az">' + (cambio ? 'Cambia a' : 'Sali a') + '</span> ' + fer(t.da) + '<span class="dir">' + (insieme(t) ? linea(t) : cip(t) + ' ' + verso(t.k, t.a)) + '</span><small>' + (insieme(t) ? dettaglio(t) : ferm(t.ferm) + ' · ' + km(t.m)) + ' · circa ' + Math.round(t.min) + ' min a bordo' + (oo.fuori ? '' : '<br>sali verso le ' + hhmm(oo.info[i].sali) + ' (stima: ' + (oo.info[i].punta ? 'ora di punta, un bus ogni 5 min' : 'fuori punta, un bus ogni 10 min') + ')') + '</small></li>';
         if (!dopo || dopo.t !== 'bus') h += '<li class="giu ' + c + '"><i></i><span class="az">Scendi a</span> ' + fer(t.a) + '</li>';
       }
     });
@@ -729,7 +736,7 @@
     if (pm >= 60) x.bus.forEach(function (o, n) { h += racconta(o, n); });
     if (pm >= 60 && (x.bus.length || x.piedi)) h += '<p class="sec"><button type="button" class="perc-link">Copia il link di questo percorso</button></p>';
     if (!piediMeglio && x.piedi && pm >= 60) h += '<p class="nota sec">Tutto a piedi: circa ' + km(pm * DEVIA) + ', ' + min(pm) + '.</p>';
-    h += '<details class="nota sec"><summary><b>È una simulazione</b>: come la calcoliamo</summary><p>Lavoriamo sulle fermate rilevate da Postilva, non un servizio del Comune né del gestore: il BRT non è ancora partito e gli orari non sono pubblicati. <b>Il tempo è una stima</b> sui valori di progetto del Comune: bus ad almeno 17 km/h, su ogni linea uno ogni 5 minuti nelle ore di punta e ogni 10 fuori punta (presentazione del 29 ottobre 2024); contiamo come attesa metà dell\'intervallo. Le ore di punta (7-9 e 17-19 nei feriali) e il servizio dalle 6 alle 23 sono ipotesi nostre: non sono pubblicati. Per scegliere il percorso contiamo il bus a circa 18 km/h, 8 minuti di attesa a ogni salita e qualche minuto in più per ogni cambio: sono ipotesi nostre. A piedi: per le strade di OpenStreetMap, a passo normale (4,5 km/h); vicoli, scorciatoie e passaggi che lì mancano non li conosciamo. Ai Tamburi la Blu gira per le strade interne: lì la contiamo più lenta della Rossa. Quale capolinea dei Tamburi serva Lama e quale la Salinella non lo sappiamo.' + (KM ? ' Da lontano, per arrivare al BRT e per l\'ultimo tratto, proponiamo i bus Kyma di oggi (open data di Kyma Mobilità, dicembre 2026), con i loro orari veri per il giorno e l\'ora scelti: quando partirà il BRT la rete dei bus verrà riorganizzata e queste linee possono cambiare.' : '') + ' Per un punto preciso usa «Scegli sulla mappa», o trascina A e B.</p></details>';
+    h += '<details class="nota sec"><summary><b>È una simulazione</b>: come la calcoliamo</summary><p>Lavoriamo sulle fermate rilevate da Postilva, non un servizio del Comune né del gestore: il BRT non è ancora partito e gli orari non sono pubblicati. <b>Il tempo è una stima</b> sui valori di progetto del Comune: in media 17 km/h, su ogni linea un bus ogni 5 minuti nelle ore di punta e ogni 10 fuori punta (presentazione del 29 ottobre 2024); contiamo come attesa metà dell\'intervallo. La media la distribuiamo noi: 40 secondi persi a ogni fermata e la Blu più lenta nelle strade interne dei Tamburi, così dove le fermate sono fitte si va più piano e sui tratti lunghi più forte (da circa 15 a circa 20 km/h). Le ore di punta (7-9 e 17-19 nei feriali) e il servizio dalle 6 alle 23 sono ipotesi nostre: non sono pubblicati. Per scegliere il percorso contiamo il bus a circa 18 km/h, 8 minuti di attesa a ogni salita e qualche minuto in più per ogni cambio: sono ipotesi nostre. A piedi: per le strade di OpenStreetMap, a passo normale (4,5 km/h); vicoli, scorciatoie e passaggi che lì mancano non li conosciamo. Ai Tamburi la Blu gira per le strade interne: lì la contiamo più lenta della Rossa. Quale capolinea dei Tamburi serva Lama e quale la Salinella non lo sappiamo.' + (KM ? ' Da lontano, per arrivare al BRT e per l\'ultimo tratto, proponiamo i bus Kyma di oggi (open data di Kyma Mobilità, dicembre 2026), con i loro orari veri per il giorno e l\'ora scelti: quando partirà il BRT la rete dei bus verrà riorganizzata e queste linee possono cambiare.' : '') + ' Per un punto preciso usa «Scegli sulla mappa», o trascina A e B.</p></details>';
     ris.innerHTML = h; ris.scrollTop = 0;
     disegna(pm < 60 ? null : x.bus[0] || x.piedi);
   }
@@ -760,5 +767,6 @@
   window.percorsoControllo = function (o) { // per le prove: quanti segmenti a piedi attraversano l'acqua
     var n = 0; if (!G) return 0; o.tratti.forEach(function (t) { if (t.t !== 'piedi') return; for (var i = 1; i < t.geo.length; i += Math.max(1, t.geo.length - 2)) if (dist(t.geo[i - 1], t.geo[i]) > 15 && sbarrato(t.geo[i - 1], t.geo[i]) === 2) n++; }); return n; };
   window.percorsoProva = function (a, b) { return tutto().then(function () { var A = typeof a === 'string' ? trova(a)[0] : punto(a), B = typeof b === 'string' ? trova(b)[0] : punto(b); return { da: A && A.n, a: B && B.n, isolato: !!(A && B && (isolato(A) || isolato(B))), x: A && B && opzioni(A, B) }; }); }; // per le prove
+  window.percorsoRete = function () { return rete(); }; // per le prove
   window.percorsoTrova = function (t) { return tutto().then(function () { return trova(t).map(function (v) { return v.n + ' | ' + v.sub; }); }); };
 })();
