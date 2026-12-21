@@ -765,7 +765,8 @@ function limiti(z) { // tutto ciò che si vede da lontano resta raggiungibile an
   return L.latLngBounds(map.unproject(c.subtract(m), z), map.unproject(c.add(m), z)).extend(b.getSouthWest()).extend(map.unproject(map.project(b.getNorthEast(), z).subtract([0, sopra()]), z)); }
 function allarga() { // zoomando i limiti si allargano (fino a mezzo schermo oltre il riquadro di partenza): qualsiasi punto si può portare al centro;
   // con una scheda aperta si allargano ancora: una fermata al bordo si può portare in vista e il fumetto (o il foglio) non esce dallo schermo
-  if (!base) return; var z = map.getZoom(), s = map.getSize(), h = s.y, k = Math.min(1, Math.max(0, z - map.getMinZoom())), ne = map.project(base.getNorthEast(), z), sw = map.project(base.getSouthWest(), z);
+  if (!base) return; if (window.percLibera) { map.setMaxBounds(null); return; } // con un percorso di «Come ci arrivo?» sulla mappa i limiti si tolgono: deve vedersi tutto
+  var z = map.getZoom(), s = map.getSize(), h = s.y, k = Math.min(1, Math.max(0, z - map.getMinZoom())), ne = map.project(base.getNorthEast(), z), sw = map.project(base.getSouthWest(), z);
   var lx = s.x / 2 * k, ly = h / 2 * k, lato = scelta ? (largo.matches ? 260 : 40) : 0, giu = scelta ? (largo.matches ? 40 : h) : 0, su = scelta ? (largo.matches ? h : 40) : 0;
   lx = Math.max(lx, lato);
   var o = map.unproject(sw.add([-lx, Math.max(ly, giu)]), z), e = map.unproject(ne.add([lx, -Math.max(ly, su)]), z);
@@ -778,7 +779,7 @@ function inVista(p, vola) { // telefono: la fermata scelta va nella parte di map
   if (giu - su < 40) return; if (y < su || y > giu) map.panBy([0, y - (su + giu) / 2], { animate: !vola });
 }
 function adatta() { // lo zoom indietro si ferma alla vista che contiene tutte le fermate (e non esce mai dallo sfondo)
-  var era = map.getMinZoom(), alMin = map.getZoom() <= era + .001; map.invalidateSize({ animate: false }); var z = zmin(); map.setMinZoom(z);
+  var era = map.getMinZoom(), alMin = map.getZoom() <= era + .001; map.invalidateSize({ animate: false }); var z = zmin(); if (window.percLibera) z = Math.min(z, window.percLibera); map.setMinZoom(z);
   base = limiti(z); allarga(); if (alMin || map.getZoom() < z) map.setView(centro(z), z, { animate: false });
   if (aprendo) return; if (scelta && largo.matches !== !!pop) apri(scelta, false); else if (scelta && !pop) posa();
 }
@@ -907,7 +908,7 @@ if (window.L) {
     centro = function (z) { if (!VIS) calcola(); return map.unproject(VIS.c.multiplyBy(Math.pow(2, z)), z); };
     limiti = function (z) { var c = map.project(centro(z), z), m = map.getSize().divideBy(2), b = pxT(z), d = b.getSize().multiplyBy(.06);
       return { z: z, min: L.point(Math.min(c.x - m.x, b.min.x - d.x), Math.min(c.y - m.y, b.min.y - d.y)), max: L.point(Math.max(c.x + m.x, b.max.x + d.x), Math.max(c.y + m.y, b.max.y + d.y)) }; };
-    allarga = function () { if (!base) return; var z = map.getZoom(), s = map.getSize(), f = Math.pow(2, z - base.z), k = Math.min(1, Math.max(0, z - map.getMinZoom())),
+    allarga = function () { if (!base) return; if (window.percLibera) { map.setMaxBounds(null); return; } var z = map.getZoom(), s = map.getSize(), f = Math.pow(2, z - base.z), k = Math.min(1, Math.max(0, z - map.getMinZoom())),
         mn = base.min.multiplyBy(f), mx = base.max.multiplyBy(f), lx = Math.max(s.x / 2 * k, scelta ? 260 : 0), giu = Math.max(s.y / 2 * k, scelta ? 40 : 0), su = Math.max(s.y / 2 * k, scelta ? s.y : 0);
       map.setMaxBounds(finto(L.point(mn.x - lx, mx.y + giu), L.point(mx.x + lx, mn.y - su), z)); };
   }
@@ -1021,6 +1022,6 @@ document.addEventListener('click', function (e) { var b = e.target.closest('.seg
   else if (b.hasAttribute('data-dub')) { var d = DUB[+b.getAttribute('data-dub')]; segnala(d.s + ', ' + d.t + ' (segnalata)', 'Ho una foto più recente'); }
   else segnala(''); });
 </script>
-<script src="percorso.js?v=20261221d"></script>
+<script src="percorso.js?v=20261221e"></script>
 </body>
 </html>

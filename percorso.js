@@ -438,8 +438,8 @@
 
   function apriP(on) { // si apre solo toccando il pulsante (Antonio, 20/12/2026: «non deve essere già aperta»)
     P.hidden = !on; document.body.classList.toggle('perc-on', on); btn.classList.toggle('via', on);
-    if (on) { carica(); if (!map.hasLayer(strato)) strato.addTo(map); document.body.classList.toggle('perc-map', strato.getLayers().length > 0); }
-    else { map.removeLayer(strato); document.body.classList.remove('perc-map'); P.classList.remove('det'); scegli(null); map.closePopup(); }
+    if (on) { carica(); if (!map.hasLayer(strato)) strato.addTo(map); document.body.classList.toggle('perc-map', strato.getLayers().length > 0); var onP = P.querySelector('.op.on'); if (onP && risultato && risultato[+onP.getAttribute('data-n')]) disegna(risultato[+onP.getAttribute('data-n')]); else if (strato.getLayers().length) libera(true); }
+    else { map.removeLayer(strato); document.body.classList.remove('perc-map'); P.classList.remove('det'); scegli(null); map.closePopup(); libera(false); }
   }
   btn.addEventListener('click', function () { if (typeof pagina === 'function' && pagAtt !== 'M') pagina('M'); if (typeof scelta !== 'undefined' && scelta && typeof chiudi === 'function') chiudi(); apriP(true); });
   P.querySelector('.x').addEventListener('click', function () { apriP(false); });
@@ -582,8 +582,15 @@
     m.on('dragend', function () { var q = m.getLatLng(); imposta(c, punto([q.lat, q.lng])); });
     return m.addTo(strato);
   }
+  // Con un percorso sulla mappa lo zoom minimo e i limiti del sito si allentano, così si vede tutto anche se è lungo o esce dalla zona del BRT (Antonio, 21/12/2026); poi tornano com'erano.
+  var zSito = 0;
+  function libera(on) {
+    if (on) { if (!window.percLibera) zSito = map.getMinZoom(); window.percLibera = 9.5; map.setMaxBounds(null); map.setMinZoom(Math.min(zSito, 9.5)); }
+    else if (window.percLibera) { window.percLibera = 0; if (typeof adatta === 'function') adatta(); }
+  }
   function disegna(o) {
-    strato.clearLayers(); document.body.classList.toggle('perc-map', !!o && !P.hidden); if (!o) return;
+    strato.clearLayers(); document.body.classList.toggle('perc-map', !!o && !P.hidden);
+    if (!o) { libera(false); return; }
     var tutti = [];
     o.tratti.forEach(function (t) {
       tutti = tutti.concat(t.geo);
@@ -595,9 +602,10 @@
     var r = P.getBoundingClientRect(), top = el('mappa').getBoundingClientRect().top;
     if (!largo.matches && innerHeight - r.bottom < 120) return; // pannello a tutto schermo: si inquadra toccando «Mappa ↓»
     var pad = largo.matches ? { tl: [r.right + 30, 40], br: [70, 40] } : { tl: [30, r.bottom - top + 24], br: [30, 26] };
-    if (typeof allarga === 'function') allarga();
+    libera(true);
     // Da telefono, sotto il pannello, un percorso molto lungo non entra (il sito non si allontana oltre lo sfondo, e ha dei limiti ai lati): allora si mostra da dove si parte.
     if (inquadra(tutti, pad) < 2 && !largo.matches) inquadra(o.tratti[0].geo.concat(o.tratti[1] ? o.tratti[1].geo.slice(0, 2) : []), pad, 14.5);
+    var zm = Math.max(9.5, Math.min(zSito, map.getZoom())); window.percLibera = zm; map.setMinZoom(zm); // indietro non oltre quanto serve per vedere tutto il percorso
   }
   function inquadra(punti, pad, zMax) { // con la mappa ruotata i confini in lat/lon non bastano: si controlla sullo schermo e si corregge. Falso se non ci sta.
     function misura() {
