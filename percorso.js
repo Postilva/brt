@@ -251,9 +251,9 @@
     var out = [], bus = null;
     passi.forEach(function (s) {
       if (s.t === 'piedi') { var w = viaPiedi(s), u = out[out.length - 1]; if (u && u.t === 'piedi') { u.m += w.m; u.a = w.a; u.f = s.f; u.geo = u.geo.concat(w.geo); } else out.push({ t: 'piedi', m: w.m, da: w.da, a: w.a, f: s.f, geo: w.geo }); }
-      else if (s.t === 'sali') { bus = { t: 'bus', k: s.k, da: s.f, ferm: 0, m: 0, geo: [] }; out.push(bus); }
-      else if (s.t === 'bus') { bus.m += s.ar.m; if (R.bus[s.ar.a]) bus.ferm++; var pz = R.pezzi[s.ar.pz]; bus.geo = bus.geo.concat(pezzo(pz.path, pz.cum, s.ar.o1, s.ar.o2)); }
-      else if (s.t === 'scendi') { bus.a = s.f; }
+      else if (s.t === 'sali') { bus = { t: 'bus', k: s.k, da: s.f, ferm: 0, m: 0, geo: [], mezzo: [] }; out.push(bus); }
+      else if (s.t === 'bus') { bus.m += s.ar.m; if (R.bus[s.ar.a]) { bus.ferm++; bus.mezzo.push(D.f[R.bus[s.ar.a].f].p); } var pz = R.pezzi[s.ar.pz]; bus.geo = bus.geo.concat(pezzo(pz.path, pz.cum, s.ar.o1, s.ar.o2)); }
+      else if (s.t === 'scendi') { bus.a = s.f; bus.mezzo = bus.mezzo.filter(function (q) { return q !== D.f[s.f].p; }); }
       else if (s.t === 'ksali') { bus = { t: 'kyma', p: s.p, i0: s.i, i1: s.i, m: 0, geo: [] }; out.push(bus); }
       else if (s.t === 'kbus') { var pk = KM.p[s.p]; bus.i1 = s.i + 1; bus.m += pk.cum[s.i + 1] - pk.cum[s.i]; bus.geo = bus.geo.concat(pk.g.slice(pk.v[s.i], pk.v[s.i + 1] + 1)); }
       else if (s.t === 'kscendi') { if (s.m > 15) { var w2 = viaPiedi({ m: s.m, da: KM.f[KM.p[s.p].s[s.i]].p, a: s.a }); out.push({ t: 'piedi', m: w2.m, da: w2.da, a: w2.a, f: s.f, geo: w2.geo }); } }
@@ -602,6 +602,12 @@
       if (t.t === 'piedi') L.polyline(t.geo, { className: 'perc-l', color: '#f4f4f5', weight: 4, opacity: 1, dashArray: '2 8', lineCap: 'round', interactive: false }).addTo(strato);
       else if (t.t === 'kyma') { L.polyline(t.geo, { className: 'perc-l', color: '#0b0b0c', weight: 10, opacity: 1, interactive: false }).addTo(strato); L.polyline(t.geo, { className: 'perc-l', color: '#f4f4f5', weight: 5, opacity: 1, interactive: false }).addTo(strato); }
       else { L.polyline(t.geo, { className: 'perc-l', color: '#f4f4f5', weight: 13, opacity: 1, interactive: false }).addTo(strato); L.polyline(t.geo, { className: 'perc-l', color: t.k[0] === 'R' || insieme(t) ? '#ef3b3d' : '#8ea0e6', weight: 8, opacity: 1, interactive: false }).addTo(strato); if (insieme(t)) L.polyline(t.geo, { className: 'perc-l', color: '#8ea0e6', weight: 8, opacity: 1, dashArray: '10 10', lineCap: 'butt', interactive: false }).addTo(strato); }
+    });
+    // le fermate intermedie, piccole, sopra il tratto (richiesta di un collaboratore, 21/12/2026)
+    o.tratti.forEach(function (t) {
+      var pp = t.t === 'bus' ? t.mezzo || [] : t.t === 'kyma' ? KM.p[t.p].s.slice(t.i0 + 1, t.i1).map(function (f) { return KM.f[f].p; }) : [];
+      if (!pp.length) return; var c = t.t === 'kyma' ? '#0b0b0c' : t.k[0] === 'R' ? '#CC1417' : '#8ea0e6';
+      pp.forEach(function (q) { L.circleMarker(q, { className: 'perc-l', radius: 3.5, color: '#f4f4f5', weight: 1.5, fillColor: c, fillOpacity: 1, opacity: 1, interactive: false }).addTo(strato); });
     });
     // le altre fermate spariscono (Antonio, 21/12/2026): restano segnate solo quelle dove si sale e si scende
     o.tratti.forEach(function (t) { if (t.t === 'piedi' || !t.geo.length) return; var c = t.t === 'kyma' ? '#0b0b0c' : t.k[0] === 'R' ? '#CC1417' : '#8ea0e6'; [t.geo[0], t.geo[t.geo.length - 1]].forEach(function (q) { L.circleMarker(q, { className: 'perc-l', radius: 6, color: c, weight: 3, fillColor: '#f4f4f5', fillOpacity: 1, opacity: 1, interactive: false }).addTo(strato); }); });
