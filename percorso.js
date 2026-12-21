@@ -472,6 +472,11 @@
     '.perc-pin{width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 13px/28px var(--mono);text-align:center;box-shadow:0 0 0 3px rgba(11,11,12,.9);cursor:grab}' +
     '#perc .quando{padding:0 14px 12px}#perc .q-b{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 13.5px var(--testo);cursor:pointer;box-shadow:0 0 0 1px var(--line)}' +
     '#perc .q-s{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin-top:8px}#perc .q-s input{flex:0 0 auto;width:8em}#perc .q-s select{flex:0 1 auto;min-width:0}#perc .q-s select,#perc .q-s input{min-height:40px;padding:0 10px;border:0;border-radius:10px;background:var(--surface-2);color:var(--ink);font:500 15px var(--testo);color-scheme:dark}#perc .q-s .q-ora{min-height:40px;padding:0 12px;border:0;background:none;color:var(--ink-2);font:600 13.5px var(--testo);text-decoration:underline;cursor:pointer}' +
+    '#perc .avv-b{padding:4px 0;border:0;background:none;color:var(--ink-2);font:inherit;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}#perc .avv-b b{color:var(--ink)}' +
+    '#perc-avv-velo{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.55)}#perc-avv{position:fixed;z-index:3001;left:0;right:0;bottom:0;max-height:88vh;display:flex;flex-direction:column;background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px));color:var(--ink);font-family:var(--testo)}#perc-avv[hidden],#perc-avv-velo[hidden]{display:none}' +
+    '#perc-avv .man{display:block;width:40px;height:4px;border-radius:2px;background:#3f3f46;margin:0 auto 12px}#perc-avv h4{margin:0 0 8px;font:400 24px/1.1 var(--titoli);letter-spacing:.01em}#perc-avv .avv-c{overflow:auto;font-size:14.5px;line-height:1.45;color:var(--ink-2)}#perc-avv .avv-c b{color:var(--ink)}#perc-avv .avv-c a{color:var(--ink)}' +
+    '#perc-avv h5{margin:14px 0 2px;font:600 15px/1.3 var(--testo);color:var(--ink)}#perc-avv p{margin:0 0 6px}#perc-avv .avv-f{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}#perc-avv .avv-ok{flex:none;margin-top:12px;min-height:46px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:700 15px var(--testo);cursor:pointer}' +
+    '@media (min-width:900px){#perc-avv{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:520px;max-height:84vh;border:1px solid var(--line);border-radius:18px;padding:20px 22px 20px}#perc-avv .man{display:none}}' +
     '#perc .ind,#perc .det-b{display:none}' +
     '@media (max-width:899px){#perc:not(.det) .op ol,#perc:not(.det) .oggi,#perc:not(.det) .sec{display:none}#perc:not(.det) .op h3{margin:0}#perc .ris .op.op h3:after{display:none}#perc:not(.det) .det-b{display:inline-flex;align-items:center;gap:6px;min-height:36px;margin:8px 0 -4px;padding:0 14px;border:0;border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 13px var(--testo);cursor:pointer;box-shadow:0 0 0 1px var(--line)}#perc.det{bottom:0;max-height:none}#perc.det form,#perc.det .quando,#perc.det .pt b,#perc.det .azzera,#perc.det .x,#perc.det .op:not(.on){display:none}#perc.det .pt{padding:10px 14px 10px}#perc.det .ris{flex:1;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}#perc.det .op{cursor:default}#perc.det .ind{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px 0 12px;border:0;border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 14px var(--testo);cursor:pointer;box-shadow:0 0 0 1px var(--line)}}' +
     '@media (min-width:900px){#perc{right:auto;left:12px;top:calc(var(--bh) + 12px);width:390px;max-height:calc(100% - var(--bh) - 24px);border-radius:16px}#perc-apri{left:24px;bottom:78px}#perc .sug{right:0}}';
@@ -499,6 +504,28 @@
     var i = +P.querySelector('.q-g').value, h = (P.querySelector('.q-o').value || '').split(':'), o = new Date();
     if (h.length < 2) return; quando = new Date(o.getFullYear(), o.getMonth(), o.getDate() + i, +h[0], +h[1]); mostraQuando(); calcola();
   }
+  // Avvertenze (Antonio, 21/12/2026): si aprono la prima volta che si usa «Come ci arrivo?» su questo dispositivo, poi a richiesta.
+  var AV = document.createElement('div'); AV.id = 'perc-avv'; AV.hidden = true; AV.setAttribute('role', 'dialog'); AV.setAttribute('aria-modal', 'true'); AV.setAttribute('aria-labelledby', 'perc-avv-t');
+  AV.innerHTML = '<i class="man"></i><h4 id="perc-avv-t">Prima di partire</h4><div class="avv-c">' +
+    '<p><b>È una simulazione di Postilva</b>, non un servizio del Comune, di Kyma Mobilità o del gestore. Il BRT non è ancora in servizio: indicazioni e tempi sono una prova per prendere confidenza con linee e fermate.</p>' +
+    '<h5>Fermate e linee</h5><p>Le fermate sono quelle che abbiamo visto sul posto (ultimo giro: 13 dicembre 2026), non un elenco ufficiale, che non è pubblicato. Posizioni, sensi di marcia e ordine delle fermate possono essere sbagliati. Quale capolinea dei Tamburi serva Lama e quale la Salinella non lo sappiamo.</p>' +
+    '<h5>Tempi del BRT: una stima</h5><p>Partiamo dai valori di progetto del Comune (<a href="' + 'https://www.autobusweb.com/wp-content/uploads/2024/10/Comune-di-Taranto_presentazione_29_10_2024.pdf' + '" target="_blank" rel="noopener">presentazione del 29 ottobre 2024</a>): in media 17 km/h, su ogni linea un bus ogni 5 minuti nelle ore di punta e ogni 10 fuori punta. Sono ipotesi nostre: le ore di punta (7-9 e 17-19 nei feriali), il servizio dalle 6 alle 23 e la velocità di ogni tratto (40 secondi persi a ogni fermata, la Blu più lenta ai Tamburi). Traffico, semafori e ritardi non li conosciamo.</p>' +
+    '<h5>Bus Kyma</h5><p>Per avvicinarsi al BRT da lontano usiamo le linee e gli orari Kyma di oggi (open data, dicembre 2026). Quando partirà il BRT la rete dei bus verrà riorganizzata; ritardi, scioperi e variazioni non li vediamo.</p>' +
+    '<h5>A piedi</h5><p>Seguiamo le strade di OpenStreetMap a passo normale (4,5 km/h). Scorciatoie e passaggi che lì mancano non li conosciamo; marciapiedi, scale e barriere non sono verificati.</p>' +
+    '<h5>La tua posizione</h5><p>Se la usi, resta sul telefono: il calcolo si fa tutto qui, senza mandarla a nessuno.</p>' +
+    '<p class="avv-f">Prima di muoverti controlla le informazioni ufficiali del Comune e di Kyma. Come facciamo il calcolo, nel dettaglio, è in «Come lo facciamo».</p>' +
+    '</div><button type="button" class="avv-ok">Ho capito</button>';
+  var AVV = document.createElement('div'); AVV.id = 'perc-avv-velo'; AVV.hidden = true;
+  document.body.appendChild(AVV); document.body.appendChild(AV);
+  function avvertenze(on) {
+    AV.hidden = AVV.hidden = !on;
+    if (on) { AV.querySelector('.avv-c').scrollTop = 0; AV.querySelector('.avv-ok').focus(); }
+    else { try { localStorage.setItem('perc-avvertenze', '1'); } catch (e) {} }
+  }
+  function avvertenzeLette() { try { return localStorage.getItem('perc-avvertenze') === '1'; } catch (e) { return false; } }
+  AV.querySelector('.avv-ok').addEventListener('click', function () { avvertenze(false); });
+  AVV.addEventListener('click', function () { avvertenze(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !AV.hidden) avvertenze(false); });
   var T = document.createElement('div'); T.id = 'perc-tocca'; T.hidden = true; T.innerHTML = '<span></span><button type="button">Annulla</button>'; document.body.appendChild(T);
   var scelti = { da: null, a: null }, strato = L.layerGroup(), risultato = null, scegliPer = null;
 
@@ -506,7 +533,7 @@
 
   function apriP(on) { // si apre solo toccando il pulsante (Antonio, 20/12/2026: «non deve essere già aperta»)
     P.hidden = !on; document.body.classList.toggle('perc-on', on); btn.classList.toggle('via', on);
-    if (on) { carica(); if (!map.hasLayer(strato)) strato.addTo(map); document.body.classList.toggle('perc-map', strato.getLayers().length > 0); var onP = P.querySelector('.op.on'); if (onP && risultato && risultato[+onP.getAttribute('data-n')]) disegna(risultato[+onP.getAttribute('data-n')]); else if (strato.getLayers().length) libera(true); }
+    if (on) { if (!avvertenzeLette()) avvertenze(true); carica(); if (!map.hasLayer(strato)) strato.addTo(map); document.body.classList.toggle('perc-map', strato.getLayers().length > 0); var onP = P.querySelector('.op.on'); if (onP && risultato && risultato[+onP.getAttribute('data-n')]) disegna(risultato[+onP.getAttribute('data-n')]); else if (strato.getLayers().length) libera(true); }
     else { map.removeLayer(strato); document.body.classList.remove('perc-map'); P.classList.remove('det'); scegli(null); map.closePopup(); libera(false); }
   }
   btn.addEventListener('click', function () { if (typeof pagina === 'function' && pagAtt !== 'M') pagina('M'); if (typeof scelta !== 'undefined' && scelta && typeof chiudi === 'function') chiudi(); apriP(true); });
@@ -736,12 +763,13 @@
     if (pm >= 60) x.bus.forEach(function (o, n) { h += racconta(o, n); });
     if (pm >= 60 && (x.bus.length || x.piedi)) h += '<p class="sec"><button type="button" class="perc-link">Copia il link di questo percorso</button></p>';
     if (!piediMeglio && x.piedi && pm >= 60) h += '<p class="nota sec">Tutto a piedi: circa ' + km(pm * DEVIA) + ', ' + min(pm) + '.</p>';
-    h += '<details class="nota sec"><summary><b>È una simulazione</b>: come la calcoliamo</summary><p>Lavoriamo sulle fermate rilevate da Postilva, non un servizio del Comune né del gestore: il BRT non è ancora partito e gli orari non sono pubblicati. <b>Il tempo è una stima</b> sui valori di progetto del Comune: in media 17 km/h, su ogni linea un bus ogni 5 minuti nelle ore di punta e ogni 10 fuori punta (presentazione del 29 ottobre 2024); contiamo come attesa metà dell\'intervallo. La media la distribuiamo noi: 40 secondi persi a ogni fermata e la Blu più lenta nelle strade interne dei Tamburi, così dove le fermate sono fitte si va più piano e sui tratti lunghi più forte (da circa 15 a circa 20 km/h). Le ore di punta (7-9 e 17-19 nei feriali) e il servizio dalle 6 alle 23 sono ipotesi nostre: non sono pubblicati. Per scegliere il percorso contiamo il bus a circa 18 km/h, 8 minuti di attesa a ogni salita e qualche minuto in più per ogni cambio: sono ipotesi nostre. A piedi: per le strade di OpenStreetMap, a passo normale (4,5 km/h); vicoli, scorciatoie e passaggi che lì mancano non li conosciamo. Ai Tamburi la Blu gira per le strade interne: lì la contiamo più lenta della Rossa. Quale capolinea dei Tamburi serva Lama e quale la Salinella non lo sappiamo.' + (KM ? ' Da lontano, per arrivare al BRT e per l\'ultimo tratto, proponiamo i bus Kyma di oggi (open data di Kyma Mobilità, dicembre 2026), con i loro orari veri per il giorno e l\'ora scelti: quando partirà il BRT la rete dei bus verrà riorganizzata e queste linee possono cambiare.' : '') + ' Per un punto preciso usa «Scegli sulla mappa», o trascina A e B.</p></details>';
+    h += '<p class="nota sec"><button type="button" class="avv-b"><b>È una simulazione</b>: leggi le avvertenze</button></p>';
     ris.innerHTML = h; ris.scrollTop = 0;
     disegna(pm < 60 ? null : x.bus[0] || x.piedi);
   }
   P.querySelector('.ris').addEventListener('click', function (e) {
     if (e.target.closest('.perc-link')) { copiaLink(); return; }
+    if (e.target.closest('.avv-b')) { avvertenze(true); return; }
     var b = e.target.closest('.perc-f'); if (b) { e.stopPropagation(); var id = b.getAttribute('data-f'); if (!largo.matches) P.classList.remove('det'); apri(id, true); return; }
     var op = e.target.closest('.op'); if (!op || !risultato) return;
     if (!largo.matches) { // telefono: il riquadro sceglie il percorso e lo mostra sulla mappa; i dettagli si aprono solo da «Vedi i dettagli» (Antonio, 21/12/2026)
