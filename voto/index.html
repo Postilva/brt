@@ -19,7 +19,7 @@ html,body{height:100%;margin:0;background:#08080A}#tel{height:100dvh}
 <body>
 <div id="tel"></div>
 <p id="giu" hidden>Rete assente: vota alzando la mano.</p>
-<div id="entra"><h1>Stasera la città la governate voi.</h1><p>Tieni il telefono in mano: quando c’è una domanda, si accende.</p><button id="via">Entra</button><p style="font-size:15px;color:#D5DAEA">Il voto è anonimo: non chiediamo nomi né contatti, e i voti si cancellano dopo un giorno. Postilva.</p></div>
+<div id="entra"><h1>Stasera la città la governate voi.</h1><p>Tieni il telefono in mano: si accende solo quando serve.</p><button id="via">Entra</button><p style="font-size:15px;color:#D5DAEA">Il voto è anonimo: non chiediamo nomi né contatti, e i voti si cancellano dopo un giorno. Postilva.</p></div>
 <script>
 {
 /* Tabellone a punti luminosi, usato dallo schermo grande e dai telefoni.
@@ -38,9 +38,133 @@ function disegna(c,C,R,righe){
   g.fillStyle='#F6F7FB';g.shadowColor='rgba(246,247,251,.7)';g.shadowBlur=P*.9;punti(true);g.shadowBlur=0;
 }
 
+const DATI={"f":[["Viale Pietro Nenni","Paolo VI","Linea Rossa","1C.webp"],
+["Viale Pietro Nenni","presso Via della Pesca, Paolo VI","Linea Rossa","2A.webp"],
+["Viale Pietro Nenni","presso Via Salvemini, Paolo VI","Linea Rossa","3A.webp"],
+["Viale del Turismo","Paolo VI","Linea Rossa","4A.webp"],
+["Viale del Turismo","Paolo VI","Linea Rossa","5A.webp"],
+["Viale del Lavoro","Paolo VI","Linea Rossa","6A.webp"],
+["Corso Bruno Buozzi","Paolo VI","Linea Rossa","7A.webp"],
+["Viale Giuseppe Cannata","Paolo VI","Linea Rossa","8A.webp"],
+["Viale Giuseppe Cannata","Paolo VI","Linea Rossa","9A.webp"],
+["Via del Tratturello","Paolo VI","Linea Rossa","10A.webp"],
+["Via del Tratturello","Paolo VI","Linea Rossa","11A.webp"],
+["Via del Tratturello","Paolo VI","Linea Rossa","12R.webp"],
+["Via Parini","Tamburi","Linea Blu","13A.webp"],
+["Via Lisippo","Tamburi","Linea Blu","14C.webp"],
+["Via Masaccio","Tamburi","Linea Blu","15A.webp"],
+["Via Niccolò Machiavelli","Tamburi","Linea Rossa","16A.webp"],
+["Via Raimondello Orsini","Tamburi","Linea Blu","17R.webp"],
+["Via Raimondello Orsini","Tamburi","Linea Blu","18A.webp"],
+["Stazione","Tamburi, stazione","Linea Rossa","19A.webp"],
+["Via Porto Mercantile","Tamburi, porto","Linea Blu","20U.webp"],
+["Via Porto Mercantile","Tamburi, porto","Linee Rossa e Blu","21A.webp"],
+["Corso Vittorio Emanuele II","Città Vecchia","Linee Rossa e Blu","22A.webp"],
+["Via Giuseppe Garibaldi","Città Vecchia","Linee Rossa e Blu","23R.webp"],
+["Via Giuseppe Garibaldi","Città Vecchia","Linee Rossa e Blu","24R.webp"],
+["Via Giuseppe Garibaldi","Città Vecchia","Linee Rossa e Blu","25R.webp"],
+["Via Regina Margherita","Borgo","Linee Rossa e Blu","26A.webp"],
+["Via Principe Amedeo","Borgo","Linee Rossa e Blu","27A.webp"],
+["Via Principe Amedeo","Borgo","Linee Rossa e Blu","28A.webp"],
+["Via Francesco Crispi","Borgo","Linea Blu","29R.webp"],
+["Corso Umberto I","Borgo","Linee Rossa e Blu","30R.webp"],
+["Corso Umberto I","Borgo","Linee Rossa e Blu","31R.webp"],
+["Corso Umberto I","Borgo","Linee Rossa e Blu","32R.webp"],
+["Via del Tratturello","fra Paolo VI e i Tamburi","Linea Rossa","33A.webp"],
+["Via Grazia Deledda","Tamburi","Linea Rossa","34A.webp"],
+["Via Archimede","Tamburi","Linee Rossa e Blu","35C.webp"],
+["Via Polibio","Borgo","Linea Rossa","36A.webp"],
+["Via Dante Alighieri","Italia-Montegranaro","Linea Rossa","37A.webp"],
+["Viale Trentino","Italia-Montegranaro","Linea Rossa","38A.webp"],
+["Via Carducci","Salinella","Linea Rossa","39A.webp"],
+["Viale Unicef","Salinella","Linea Rossa","40A.webp"],
+["Via Emilio Consiglio","verso Cimino","Linea Rossa","41A.webp"],
+["Via Benedetto Croce","Cimino","Linea Rossa","42C.webp"],
+["Via Socrate","Borgo","Linea Rossa","43R.webp"],
+["Via Colonnello Cugini","Borgo","Linea Rossa","44R.webp"],
+["Via Dante Alighieri","Borgo","Linea Rossa","45R.webp"],
+["Via Tito Minniti","Borgo","Linea Blu","46R.webp"],
+["Via Lago d'Arvo","Italia-Montegranaro","Linea Rossa","47R.webp"],
+["Viale della Liberazione","presso Viale Quattro Novembre, Paolo VI","Linea Rossa","48R.webp"],
+["Viale della Liberazione","presso Viale della Repubblica, Paolo VI","Linea Rossa","49A.webp"],
+["Via Masaccio","Tamburi","Linee Rossa e Blu","50R.webp"],
+["Viale del Turismo","Paolo VI","Linea Rossa","51R.webp"],
+["Viale del Turismo","Paolo VI","Linea Rossa","52R.webp"],
+["Viale Giuseppe Cannata","Paolo VI","Linea Rossa","53R.webp"],
+["Via del Tratturello","fra Paolo VI e i Tamburi","Linea Rossa","54R.webp"],
+["Via Niccolò Machiavelli","Tamburi","Linee Rossa e Blu","55R.webp"],
+["Via Galeso","Tamburi","Linea Blu","56A.webp"],
+["Via Leonida","Borgo","Linee Rossa e Blu","57A.webp"],
+["Via Leonida","Borgo","Linea Blu","58A.webp"],
+["Corso Italia","Italia-Montegranaro","Linea Blu","59A.webp"],
+["Corso Italia","Italia-Montegranaro","Linea Blu","60A.webp"],
+["Corso Italia","Italia-Montegranaro","Linea Blu","61A.webp"],
+["Corso Italia","Italia-Montegranaro","Linea Blu","62A.webp"],
+["Corso Italia","Italia-Montegranaro","Linea Blu","63A.webp"],
+["Via Lago Maggiore","Salinella","Linea Blu","64A.webp"],
+["Via Lago di Montepulciano","Salinella","Linea Blu","66A.webp"],
+["Via Lago di Montepulciano","Salinella","Linea Blu","67R.webp"],
+["Via Lago di Montepulciano","Salinella","Linea Blu","68A.webp"],
+["Via Lago di Levico","Salinella","Linea Blu","69A.webp"],
+["Via Lago di Levico","Salinella","Linea Blu","70C.webp"],
+["Via Golfo di Taranto","presso Via Lago di Nemi, Salinella","Linea Blu","71A.webp"],
+["Via Lago di Nemi","Salinella","Linea Blu","72A.webp"],
+["Via Scoglio del Tonno","fra la Salinella e Lama","Linea Blu","73A.webp"],
+["Via Cripta del Redentore","fra la Salinella e Lama","Linea Blu","75A.webp"],
+["Via Scoglio del Tonno","fra la Salinella e Lama","Linea Blu","76A.webp"],
+["Via Scoglio del Tonno","fra la Salinella e Lama","Linea Blu","77A.webp"],
+["Via Scoglio del Tonno","fra la Salinella e Lama","Linea Blu","78R.webp"],
+["Viale del Rinascimento","presso Via Etolia, fra la Salinella e Lama","Linea Blu","79A.webp"],
+["Viale del Rinascimento","fra la Salinella e Lama","Linea Blu","80A.webp"],
+["Viale Unità d'Italia","fra la Salinella e Lama","Linea Blu","81A.webp"],
+["Viale Unità d'Italia","fra la Salinella e Lama","Linea Blu","82A.webp"],
+["Viale Unità d'Italia","fra la Salinella e Lama","Linea Blu","83R.webp"],
+["Via Mediterraneo","presso Via Tommaso Gentile, fra la Salinella e Lama","Linea Blu","84A.webp"],
+["Via Mediterraneo","fra la Salinella e Lama","Linea Blu","85A.webp"],
+["Via Mediterraneo","fra la Salinella e Lama","Linea Blu","86A.webp"],
+["Viale Franchina","fra la Salinella e Lama","Linea Blu","87A.webp"],
+["Via Carlo Magno","Lama","Linea Blu","88A.webp"],
+["Via Gregorio VII","Lama","Linea Blu","89R.webp"],
+["Via Gregorio VII","Lama","Linea Blu","90A.webp"],
+["Circonvallazione dei Fiori","Lama","Linea Blu","91R.webp"],
+["Via Lama","Lama","Linea Blu","92A.webp"],
+["Via Lama","Lama","Linea Blu","93C.webp"],
+["Via Mediterraneo","fra la Salinella e Lama","Linea Blu","94R.webp"],
+["Via Vincenzo Martellotta","fra la Salinella e Lama","Linea Blu","95R.webp"],
+["Viale Unità d'Italia","fra la Salinella e Lama","Linea Blu","96R.webp"],
+["Viale Unità d'Italia","fra la Salinella e Lama","Linea Blu","97R.webp"],
+["Via Golfo di Taranto","Salinella","Linea Blu","98R.webp"],
+["Via Ugo Foscolo","Tamburi","Linee Rossa e Blu","99A.webp"],
+["Via Lago Maggiore","Salinella","Linea Blu","100R.webp"],
+["Porte dello Jonio","verso Cimino","Linea Rossa","101A.webp"]],"c":[["319","1442","Locali di via Duomo 216 e 220","Città vecchia","citta-vecchia/locali-di-via-duomo-216-e-220"],
+["319","1547","Palazzo Carducci Artenisio","Città vecchia","citta-vecchia/palazzo-carducci-artenisio"],
+["319","674","Via Cava, porta per porta","Città vecchia","citta-vecchia/via-cava-porta-per-porta"],
+["319","4664","Nido «Del Vasto» e infanzia di Scesa Vasto","Città vecchia","citta-vecchia/nido-del-vasto-e-infanzia-di-scesa-vasto"],
+["319","1129","Locale di largo Blasi 9","Città vecchia","citta-vecchia/locale-di-largo-blasi-9"],
+["319","1570","Ufficio del Comune in vico Carducci","Città vecchia","citta-vecchia/ufficio-del-comune-in-vico-carducci"],
+["319","1598","Palazzo Pantaleo","Città vecchia","citta-vecchia/palazzo-pantaleo"],
+["145","214","Negozi del Comune in piazza Brodolini (mercato di via La Torre)","Paolo VI","paolo-vi/negozi-del-comune-in-piazza-brodolini"],
+["206","31","Palazzo di piazza Sandro Pertini 4","Paolo VI","paolo-vi/palazzo-di-piazza-sandro-pertini-4"],
+["145","208","Asilo nido comunale «Pastore»","Paolo VI","paolo-vi/asilo-nido-comunale-pastore"],
+["145","359","Ex sala per spettacoli di via Sommovigo","Paolo VI","paolo-vi/ex-sala-per-spettacoli-di-via-sommovigo"],
+["145","687","Giardini «Mazzarello» e locali di viale Cannata","Paolo VI","paolo-vi/giardini-mazzarello-e-locali-di-viale-cannata"],
+["144","750","Canile di via della Murgia Tarantina","Paolo VI","paolo-vi/canile-di-via-della-murgia-tarantina"],
+["144","516","Ex area di servizio di viale Cannata","Paolo VI","paolo-vi/ex-area-di-servizio-di-viale-cannata"],
+["145","934","Ex deposito dei servizi rifiuti, viale Cannata","Paolo VI","paolo-vi/ex-deposito-dei-servizi-rifiuti-viale-cannata"],
+["144","474","Ex scuola media «Ungaretti»","Paolo VI","paolo-vi/ex-scuola-media-ungaretti"],
+["144","864","Impianto sportivo di viale della Liberazione","Paolo VI","paolo-vi/impianto-sportivo-di-viale-della-liberazione"],
+["144","476","Ex mercato coperto di viale della Repubblica","Paolo VI","paolo-vi/ex-mercato-coperto-di-viale-della-repubblica"],
+["202","220","Ex istituto «F.S. Nitti»","Tamburi","tamburi/ex-istituto-fs-nitti"],
+["203","498","Scuola «Gabelli» e Parco di Lulù","Tamburi","tamburi/scuola-gabelli-e-parco-di-lulu"],
+["202","129","Sede della Circoscrizione Tamburi-Lido Azzurro","Tamburi","tamburi/sede-della-circoscrizione-tamburi-lido-azzurro"],
+["201","59","Biblioteca di quartiere «Marco Motolese»","Tamburi","tamburi/biblioteca-di-quartiere-marco-motolese"],
+["319","63560","Locale murato al terminal bus del porto","Porto","tamburi-lido-azzurro/locale-murato-al-terminal-bus-del-porto"],
+["319","63563","Terminal bus Kyma «Porto mercantile»","Porto","tamburi-lido-azzurro/terminal-bus-kyma-porto-mercantile"]]};
+
 /* La faccia del telefono di chi vota: usata dalla pagina /voto e dall'anteprima nel gioco.
-   stato: {m:'nero'|'testo'|'led'|'rosso'|'voto'|'chiuso', ...} */
-function Telefono(el,vota){
+   stato: {m:'nero'|'buio'|'testo'|'led'|'rosso'|'voto'|'chiuso'|'fermata'|'casa'|'metro', ...}
+   mia: quale fermata (f) e quale edificio (c) toccano a questo telefono, e dove sta la foto. */
+function Telefono(el,vota,mia){
   const r=el.attachShadow({mode:'open'});let chiave='',mio=null,q=-1;
   r.innerHTML=`<style>:host{display:block;container-type:size}*{box-sizing:border-box;margin:0}
   #t{width:100cqw;height:100cqh;background:#08080A;color:#F6F7FB;display:flex;flex-direction:column;justify-content:center;gap:4cqw;padding:7cqw 6cqw;font:5cqw/1.4 "Space Grotesk",system-ui,sans-serif;overflow:hidden}
@@ -50,15 +174,23 @@ function Telefono(el,vota){
   b{font-weight:400;align-self:stretch;width:20cqw;flex:none;display:grid;place-items:center;background:#CC1417;color:#F6F7FB;font-size:15cqw}
   .si{background:#CC1417;color:#F6F7FB}.si b{background:#F6F7FB;color:#CC1417}.no button{opacity:.35}.no .si{opacity:1}
   button:focus-visible{outline:1.4cqw solid #fff;outline-offset:1cqw}
-  #e{min-height:7cqw;flex:none;color:#D5DAEA}#t.r{background:#CC1417}</style><div id="t" aria-live="polite"></div>`;
+  #e{min-height:7cqw;flex:none;color:#D5DAEA}#t.r{background:#CC1417}#t a{color:inherit;font-weight:700}
+  #t.f{padding:0;gap:0;justify-content:flex-start;background:#F6F7FB;color:#212D57}#t.f img{flex:none;height:min(112cqw,62cqh);width:100%;object-fit:cover;object-position:top}#t.f div{padding:6cqw}#t.f h1{font-size:12cqw;margin:1cqw 0}#t.k h1{font-size:10cqw}
+  #t.k p{font-size:5.4cqw}#t.k .g{font:400 21cqw/1.15 Anton,Impact,sans-serif}#t.k .g+p{margin-top:2cqw}#t.k hr{width:100%;border:0;border-top:.8cqw solid #F6F7FB}#t.k.d{background:#F6F7FB;color:#212D57}#t.k.d a{display:block;background:#CC1417;color:#fff;text-align:center;padding:5cqw;text-decoration:none}
+  </style><div id="t" aria-live="polite"></div>`;
   const t=r.getElementById('t'),dai=(tag,testo)=>{const e=document.createElement(tag);if(testo!==undefined)e.textContent=testo;t.append(e);return e};
   return {mostra(s){
     const k=JSON.stringify(s);if(k===chiave)return;chiave=k;
     if(s.m==='voto'&&s.q!==q){q=s.q;mio=null}
     if(s.m!=='voto'&&s.m!=='chiuso')q=-1;
-    t.replaceChildren();t.className={voto:'v',chiuso:'v no',rosso:'r'}[s.m]||'';
+    t.replaceChildren();t.className={voto:'v',chiuso:'v no',rosso:'r',metro:'r',fermata:'f',casa:s.dove?'k d':'r k'}[s.m]||'';
     if(s.m==='nero'){dai('p','Guarda il palco.').style.cssText='color:#7F8DBE;text-align:center'}
-    else if(s.m==='led'){const c=dai('canvas');c.width=900;c.height=Math.round(900/45*24);c.setAttribute('role','img');c.setAttribute('aria-label',s.r.map(x=>x[0]).join(' '));disegna(c,45,24,s.r);if(s.l){const a=dai('a',s.l);a.href='https://'+s.l;a.target='_blank';a.rel='noopener';a.style.cssText='color:#F6F7FB;text-align:center;font-weight:700'}}
+    else if(s.m==='fermata'){const [via,dove,linea]=DATI.f[mia.f],i=dai('img');i.src=mia.foto;i.alt='Una fermata del BRT';const d=dai('div');for(const [g,x] of [['p','La tua fermata'],['h1',via],['p',dove],['p',linea]]){const e=document.createElement(g);e.textContent=x;d.append(e)}}
+    else if(s.m==='casa'){const [fg,pt,nome,qu,web]=DATI.c[mia.c];
+      if(s.dove){dai('p',`Foglio ${fg}, particella ${pt}`);dai('h1',nome);dai('p',qu);const a=dai('a','Guarda com’è');a.href='https://patrimonio.postilva.it/'+web;a.target='_blank';a.rel='noopener'}
+      else{dai('p','Il tuo pezzo di Comune');for(const [x,y] of [['Foglio',fg],['Particella',pt]]){dai('p',x).style.marginBottom='-5cqw';dai('p',y).className='g'}dai('hr');dai('h1','Dov’è?')}}
+    else if(s.m==='metro'){dai('h1','Due così, uno sull’altro.');dai('p','Trenta centimetri, più o meno.')}
+    else if(s.m==='led'){const c=dai('canvas');c.width=900;c.height=Math.round(900/45*24);c.setAttribute('role','img');c.setAttribute('aria-label',s.r.map(x=>x[0]).join(' '));disegna(c,45,24,s.r);for(const [x,y] of s.l||[]){const p=dai('p',x+' ');const a=document.createElement('a');a.textContent=y;a.href='https://'+y;a.target='_blank';a.rel='noopener';p.append(a);p.style.fontSize='4.6cqw'}}
     else if(s.m==='testo'||s.m==='rosso'){dai('h1',s.t);if(s.d)dai('p',s.d)}
     else if(s.m==='voto'||s.m==='chiuso'){
       dai('h1',s.t);const bb=s.s.map((x,n)=>{const b=dai('button');const l=document.createElement('b');l.textContent='ABC'[n];b.append(l,document.createTextNode(x));if(n===mio)b.className='si';
@@ -71,7 +203,8 @@ const API='/api/fatevoi',$=i=>document.getElementById(i);
 let id;try{id=sessionStorage.fv}catch{}
 if(!id){id=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');try{sessionStorage.fv=id}catch{}}
 const manda=async(corpo,volte=3)=>{for(let n=0;n<volte;n++){try{const r=await fetch(API,{method:'POST',signal:AbortSignal.timeout(4000),headers:{'content-type':'application/json'},body:JSON.stringify({id,...corpo})});if(r.ok||r.status===409)return}catch{}await new Promise(r=>setTimeout(r,500*(n+1)))}};
-const tel=Telefono($('tel'),(v,q)=>manda({q,v}));
+const n=parseInt(id.slice(0,8),16),mia={f:n%DATI.f.length,c:parseInt(id.slice(8,16),16)%DATI.c.length};mia.foto='/g/'+DATI.f[mia.f][3];new Image().src=mia.foto; // pronta prima che serva
+const tel=Telefono($('tel'),(v,q)=>manda({q,v}),mia);
 let guasti=0;
 async function giro(){try{const r=await fetch(API,{signal:AbortSignal.timeout(4000)});if(!r.ok)throw 0;tel.mostra(await r.json());guasti=0}catch{guasti++}$('giu').hidden=guasti<4;setTimeout(giro,document.hidden?4000:900+Math.random()*300)}
 tel.mostra({m:'nero'});giro();
